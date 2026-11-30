@@ -162,6 +162,16 @@ function buildHeaderMarkup() {
         >
           ${ICONS.menu}
         </button>
+        <button
+          class="header-mobile-search-trigger"
+          type="button"
+          aria-label="Buscar produtos"
+          aria-controls="header-mobile-search-panel"
+          aria-expanded="false"
+          data-mobile-search-trigger
+        >
+          ${ICONS.search}
+        </button>
         <nav class="navbar-links">
           <a href="${headerLink('shop.html')}">Loja</a>
           <div class="categories-dropdown" data-categories-dropdown>
@@ -173,7 +183,7 @@ function buildHeaderMarkup() {
           </div>
         </nav>
         <form class="header-search" data-search-form>
-          ${materialSymbol('search')}
+          ${ICONS.search}
           <input class="form-control" type="search" name="q" placeholder="Buscar produtos..." aria-label="Buscar produtos" />
         </form>
         <div class="header-actions">
@@ -189,18 +199,25 @@ function buildHeaderMarkup() {
           </a>
         </div>
       </div>
+      <div
+        class="header-mobile-search-panel"
+        id="header-mobile-search-panel"
+        data-mobile-search-panel
+      >
+        <form class="header-mobile-search-form" data-mobile-search-form>
+          ${ICONS.search}
+          <input type="search" name="q" placeholder="Buscar produtos..." aria-label="Buscar produtos" class="form-control" />
+        </form>
+        <button class="header-mobile-search-close" type="button" aria-label="Fechar busca" data-mobile-search-close>
+          ${ICONS.x}
+        </button>
+      </div>
       <nav
         class="header-mobile-menu"
         id="header-mobile-menu"
         data-mobile-menu
         aria-label="Navegação principal"
       >
-        <div class="header-mobile-search">
-          <form data-search-form-mobile>
-            ${materialSymbol('search')}
-            <input type="search" name="q" placeholder="Buscar produtos..." aria-label="Buscar produtos" class="form-control" />
-          </form>
-        </div>
         <a class="header-mobile-menu-link" href="${headerLink('shop.html')}">Loja</a>
         <div class="header-mobile-categories">
           <span class="header-mobile-menu-title">Categorias</span>
@@ -248,7 +265,11 @@ function wireCategoriesDropdown() {
 function wireMobileMenu() {
   const menu = document.querySelector('[data-mobile-menu]');
   const trigger = document.querySelector('[data-mobile-menu-trigger]');
-  if (!menu || !trigger) return;
+  const searchPanel = document.querySelector('[data-mobile-search-panel]');
+  const searchTrigger = document.querySelector('[data-mobile-search-trigger]');
+  const searchClose = document.querySelector('[data-mobile-search-close]');
+  const searchInput = searchPanel?.querySelector('input[type="search"]');
+  if (!menu || !trigger || !searchPanel || !searchTrigger || !searchClose || !searchInput) return;
 
   const closeMenu = ({ returnFocus = false } = {}) => {
     menu.classList.remove('is-open');
@@ -257,8 +278,15 @@ function wireMobileMenu() {
     if (returnFocus) trigger.focus();
   };
 
+  const closeSearch = ({ returnFocus = false } = {}) => {
+    searchPanel.classList.remove('is-open');
+    searchTrigger.setAttribute('aria-expanded', 'false');
+    if (returnFocus) searchTrigger.focus();
+  };
+
   trigger.addEventListener('click', (event) => {
     event.stopPropagation();
+    closeSearch();
     const isOpen = menu.classList.toggle('is-open');
     trigger.setAttribute('aria-expanded', String(isOpen));
     trigger.setAttribute(
@@ -267,15 +295,33 @@ function wireMobileMenu() {
     );
   });
 
+  searchTrigger.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const willOpen = !searchPanel.classList.contains('is-open');
+    closeMenu();
+    searchPanel.classList.toggle('is-open', willOpen);
+    searchTrigger.setAttribute('aria-expanded', String(willOpen));
+    if (willOpen) searchInput.focus();
+  });
+
+  searchClose.addEventListener('click', () => closeSearch({ returnFocus: true }));
+
+  searchPanel.addEventListener('click', (event) => event.stopPropagation());
+
   menu.addEventListener('click', (event) => {
     event.stopPropagation();
     if (event.target.closest('a')) closeMenu();
   });
 
-  document.addEventListener('click', () => closeMenu());
+  document.addEventListener('click', () => {
+    closeMenu();
+    closeSearch();
+  });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menu.classList.contains('is-open')) {
       closeMenu({ returnFocus: true });
+    } else if (event.key === 'Escape' && searchPanel.classList.contains('is-open')) {
+      closeSearch({ returnFocus: true });
     }
   });
 }
@@ -346,7 +392,7 @@ function initHeader() {
   wireMobileMenu();
 
   wireHeaderSearch(document.querySelector('[data-search-form]'));
-  wireHeaderSearch(document.querySelector('[data-search-form-mobile]'));
+  wireHeaderSearch(document.querySelector('[data-mobile-search-form]'));
   wireHeaderVerificationResend();
 
   const userMenu = document.querySelector('[data-user-menu]');
