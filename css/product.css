@@ -627,6 +627,108 @@
   color: var(--color-text-secondary);
 }
 
+/* ===== Size chart ===== */
+.size-chart-groups {
+  display: grid;
+  gap: var(--space-xl);
+  min-width: 0;
+}
+
+.size-chart-group {
+  min-width: 0;
+}
+
+.size-chart-title {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-bottom: var(--space-sm);
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-primary-dark);
+  font-family: var(--font-heading);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.size-chart-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  -webkit-overflow-scrolling: touch;
+}
+
+.size-chart-scroll:focus-visible {
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 2px;
+}
+
+.size-chart-scroll table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.size-chart-scroll th,
+.size-chart-scroll td {
+  min-width: 72px;
+  padding: 12px 14px;
+  border-right: 1px solid var(--color-border-light);
+  border-bottom: 1px solid var(--color-border-light);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.size-chart-scroll thead th {
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.size-chart-scroll th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 108px;
+  background: var(--color-white);
+  color: var(--color-text);
+  text-align: left;
+  font-weight: 600;
+}
+
+.size-chart-scroll thead th:first-child {
+  z-index: 2;
+  background: var(--color-surface-alt);
+}
+
+.size-chart-scroll tr:last-child > * {
+  border-bottom: 0;
+}
+
+.size-chart-scroll tr > *:last-child {
+  border-right: 0;
+}
+
+.size-chart-scroll [data-size-chart-column].is-selected {
+  background: var(--color-primary-bg);
+  color: var(--color-primary-text);
+  font-weight: 700;
+}
+
+.product-tab-panel .size-chart-note {
+  max-width: none;
+  margin-top: var(--space-md);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
 /* ===== Related products ===== */
 .related-products {
   margin-top: var(--space-4xl);
