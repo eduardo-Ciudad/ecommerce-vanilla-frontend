@@ -3,7 +3,6 @@ const RELATED_PRODUCTS_COUNT = 4;
 const SHIPPING_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="17.5" cy="18.5" r="1.5"/></svg>';
 const EXCHANGE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 014-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>';
 const SHIELD_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/></svg>';
-const CLOCK_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>';
 const PREVIOUS_IMAGE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg>';
 const NEXT_IMAGE_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18l6-6-6-6"/></svg>';
 
@@ -222,7 +221,6 @@ function renderProduct(product) {
         <div class="product-price-block">
           <span class="product-price is-placeholder" data-product-price>Selecione um tamanho</span>
           <span class="product-installment" data-product-installment hidden></span>
-          <span class="product-stock" data-product-stock></span>
         </div>
 
         <div class="product-quantity">
@@ -436,7 +434,6 @@ function wireProductInteractions(product) {
   const selectedColorEl = document.querySelector('[data-selected-color]');
   const priceEl = document.querySelector('[data-product-price]');
   const installmentEl = document.querySelector('[data-product-installment]');
-  const stockEl = document.querySelector('[data-product-stock]');
   const skuEl = document.querySelector('[data-product-sku]');
   const qtyInput = document.querySelector('[data-qty-input]');
   const addButton = document.querySelector('[data-add-to-cart]');
@@ -475,7 +472,12 @@ function wireProductInteractions(product) {
     priceEl.classList.add('is-placeholder');
     installmentEl.hidden = true;
     installmentEl.textContent = '';
-    stockEl.innerHTML = '';
+    chipsContainer.querySelectorAll('.variant-chip').forEach((chip) => {
+      chip.classList.remove('is-selected');
+    });
+    const indicator = chipsContainer.querySelector('.variant-selection-indicator');
+    if (indicator) indicator.hidden = true;
+    chipsContainer.classList.remove('has-sliding-indicator');
     qtyInput.value = 1;
     qtyInput.removeAttribute('max');
     addButton.disabled = true;
@@ -496,8 +498,10 @@ function wireProductInteractions(product) {
     chipsContainer.innerHTML = filteredVariants.length
       ? filteredVariants.map((variant) => `
           <button type="button" class="variant-chip" data-variant-id="${escapeAttr(variant.id)}"
-            ${Number(variant.stock) <= 0 ? 'disabled' : ''}>
-            ${escapeHtml(variant.size)}
+            ${Number(variant.stock) <= 0
+    ? `disabled aria-label="Tamanho ${escapeAttr(variant.size)} esgotado" title="Esgotado"`
+    : ''}>
+            <span>${escapeHtml(variant.size)}</span>
           </button>
         `).join('')
       : '<p class="empty-state empty-state--inline">Sem variações cadastradas.</p>';
@@ -515,6 +519,10 @@ function wireProductInteractions(product) {
   }
 
   function selectVariant(variant) {
+    if (!variant || Number(variant.stock) <= 0) {
+      resetVariantSelection();
+      return;
+    }
     if (addSuccessTimeout) restoreAddButtonSuccess();
     selectedVariant = variant;
     const sku = String(variant.sku || '').trim();
@@ -527,7 +535,6 @@ function wireProductInteractions(product) {
     priceEl.classList.remove('is-placeholder');
     installmentEl.hidden = false;
     installmentEl.textContent = 'ou em até 6x no cartão';
-    stockEl.innerHTML = `${CLOCK_ICON} ${variant.stock} unidades disponíveis`;
     qtyInput.value = 1;
     qtyInput.max = variant.stock;
     syncAddButtonState();
@@ -544,7 +551,11 @@ function wireProductInteractions(product) {
     const indicator = chipsContainer.querySelector('.variant-selection-indicator');
     const selected = chipsContainer.querySelector('.variant-chip.is-selected');
     const chips = [...chipsContainer.querySelectorAll('.variant-chip')];
-    if (!indicator || !selected || !chips.length) return;
+    if (!indicator || !selected || selected.disabled || !chips.length) {
+      if (indicator) indicator.hidden = true;
+      chipsContainer.classList.remove('has-sliding-indicator');
+      return;
+    }
     const isSingleLine = chips.every((chip) => chip.offsetTop === chips[0].offsetTop);
     indicator.hidden = !isSingleLine;
     chipsContainer.classList.toggle('has-sliding-indicator', isSingleLine);
