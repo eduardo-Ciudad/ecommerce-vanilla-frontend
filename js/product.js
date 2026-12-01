@@ -188,6 +188,10 @@ function renderProduct(product) {
         <p>Nenhuma especificação cadastrada para este produto.</p>
       </div>
     `;
+  const hasBrandiliSizeChart = isBrandili(product);
+  const sizeChartContent = hasBrandiliSizeChart
+    ? buildSizeChartMarkup(groupsForProduct(product))
+    : '';
 
   root.innerHTML = `
     <div class="product-detail fade-in">
@@ -213,7 +217,7 @@ function renderProduct(product) {
         <div class="product-variants">
           <div class="product-variants-header">
             <h3>Tamanho</h3>
-            <button type="button" class="product-size-guide" data-size-guide>Tabela de medidas</button>
+            <button type="button" class="product-size-guide" data-size-guide${hasBrandiliSizeChart ? '' : ' hidden'}>Tabela de medidas</button>
           </div>
           <div class="variant-chips" data-variant-chips></div>
         </div>
@@ -261,7 +265,7 @@ function renderProduct(product) {
       <div class="product-tabs-nav" role="tablist">
         <button type="button" class="is-active" data-tab-trigger="desc" role="tab">Descrição</button>
         <button type="button" data-tab-trigger="specs" role="tab">Especificações</button>
-        <button type="button" data-tab-trigger="size" role="tab">Tabela de Medidas</button>
+        <button type="button" data-tab-trigger="size" role="tab"${hasBrandiliSizeChart ? '' : ' hidden'}>Tabela de Medidas</button>
         <button type="button" data-tab-trigger="reviews" role="tab">Avaliações</button>
       </div>
       <div class="product-tab-panel" data-tab-panel="desc">
@@ -270,10 +274,8 @@ function renderProduct(product) {
       <div class="product-tab-panel" data-tab-panel="specs" hidden>
         ${specificationsContent}
       </div>
-      <div class="product-tab-panel" data-tab-panel="size" hidden>
-        <div class="empty-state empty-state--inline">
-          <p>Tabela de medidas em breve.</p>
-        </div>
+      <div class="product-tab-panel product-size-chart" data-tab-panel="size" hidden>
+        ${sizeChartContent}
       </div>
       <div class="product-tab-panel" data-tab-panel="reviews" hidden>
         <div class="empty-state empty-state--inline">
@@ -301,6 +303,59 @@ function renderProduct(product) {
   wireProductTabs();
   wireShippingForm();
   loadRelatedProducts(product);
+}
+
+const SIZE_CHART_MEASUREMENT_LABELS = {
+  altura: 'Altura',
+  torax: 'Tórax',
+  cintura: 'Cintura',
+  quadril: 'Quadril',
+};
+
+function buildSizeChartMarkup(groups) {
+  const groupMarkup = groups.map((group) => `
+    <section class="size-chart-group" data-size-chart-group="${escapeHtml(group.id)}">
+      <h3 class="size-chart-title">${escapeHtml(group.title)}</h3>
+      <div class="size-chart-scroll" tabindex="0" role="region" aria-label="Tabela de medidas ${escapeHtml(group.title)}">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Medida</th>
+              ${group.sizes.map((size) => `<th scope="col" data-size-chart-column="${escapeHtml(size)}">${escapeHtml(size)}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${Object.entries(SIZE_CHART_MEASUREMENT_LABELS).map(([key, label]) => `
+              <tr>
+                <th scope="row">${escapeHtml(label)}</th>
+                ${group.measurements[key].map((value, index) => `<td data-size-chart-column="${escapeHtml(group.sizes[index])}">${escapeHtml(value)}</td>`).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `).join('');
+
+  return `
+    <div class="size-chart-groups">${groupMarkup}</div>
+    <p class="size-chart-note">Medidas em cm, conforme tabela oficial da Brandili. Podem variar levemente conforme o modelo.</p>
+  `;
+}
+
+function updateSizeChartHighlight(size, categoryName) {
+  const selectedColumn = columnForSize(size);
+  document.querySelectorAll('[data-size-chart-column]').forEach((cell) => {
+    cell.classList.remove('is-selected');
+  });
+
+  const groupId = groupForSize(size, categoryName);
+  if (!groupId || !selectedColumn) return;
+
+  const group = document.querySelector(`[data-size-chart-group="${groupId}"]`);
+  group?.querySelectorAll('[data-size-chart-column]').forEach((cell) => {
+    cell.classList.toggle('is-selected', cell.dataset.sizeChartColumn === selectedColumn);
+  });
 }
 
 function wireProductGallery() {
@@ -355,8 +410,14 @@ function wireProductTabs() {
     });
   });
 
-  document.querySelector('[data-size-guide]').addEventListener('click', () => {
-    showToast('Tabela de medidas em breve', 'info');
+  const sizeGuideButton = document.querySelector('[data-size-guide]:not([hidden])');
+  const sizeTabTrigger = document.querySelector('[data-tab-trigger="size"]:not([hidden])');
+  sizeGuideButton?.addEventListener('click', () => {
+    sizeTabTrigger?.click();
+    sizeTabTrigger?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
   });
 }
 
@@ -482,6 +543,7 @@ function wireProductInteractions(product) {
     qtyInput.removeAttribute('max');
     addButton.disabled = true;
     document.querySelector('[data-shipping-form]').dataset.unitPrice = '';
+    updateSizeChartHighlight(null, product.categoryName);
   }
 
   function visibleVariants() {
@@ -539,6 +601,7 @@ function wireProductInteractions(product) {
     qtyInput.max = variant.stock;
     syncAddButtonState();
     document.querySelector('[data-shipping-form]').dataset.unitPrice = variant.price;
+    updateSizeChartHighlight(variant.size, product.categoryName);
     requestAnimationFrame(updateSizeSelectionIndicator);
 
     const url = new URL(window.location.href);
