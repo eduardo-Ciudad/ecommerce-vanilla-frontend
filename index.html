@@ -69,20 +69,50 @@
 
   <main>
     <!-- HERO -->
-    <section class="hero" aria-roledescription="carrossel" aria-label="Destaques de verão">
+    <section class="hero" aria-roledescription="carrossel" aria-label="Destaques">
       <div class="hero-slides">
-        <article class="hero-slide is-active" data-hero-slide aria-hidden="false">
+        <article class="hero-slide hero-slide--natal is-active" data-hero-slide aria-hidden="false">
           <img
             class="hero-slide-image"
-            src="img/hero/hero1.jpg"
-            alt="Crianças aproveitando o verão com roupas leves"
+            src="img/hero/hero-natal.png"
+            alt=""
           />
           <div class="hero-inner">
             <div class="hero-content">
-              <h1 class="hero-title">Verão pede leveza</h1>
-              <p class="hero-subtitle">Peças que acompanham cada brincadeira, conforto, cor e liberdade de movimento para os pequenos aproveitarem o verão inteiro.</p>
+              <span class="hero-natal-badge">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"></path>
+                  <path d="m19 16 .7 1.8L21.5 18l-1.8.7L19 20.5l-.7-1.8-1.8-.7 1.8-.7L19 16Z"></path>
+                </svg>
+                Coleção de Natal
+              </span>
+              <h1 class="hero-title">Natal é feito de pequenos detalhes</h1>
+              <p class="hero-subtitle">Do look da ceia ao laço do presente, tudo para vestir os pequenos com carinho, do RN aos 18 anos.</p>
               <div class="hero-actions">
-                <a class="btn btn-primary" href="shop.html">Ver coleção de verão →</a>
+                <a class="btn hero-natal-btn hero-natal-btn--primary" href="shop.html?q=natal">
+                  Ver coleção de Natal
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M5 12h13M13 6l6 6-6 6"></path>
+                  </svg>
+                </a>
+                <a class="btn hero-natal-btn hero-natal-btn--secondary" href="shop.html?q=pijama%20natal">Pijamas de Natal</a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="hero-slide" data-hero-slide aria-hidden="true">
+          <img
+            class="hero-slide-image"
+            src="img/hero/hero1.jpg"
+            alt="Criança brincando com bolhas de sabão usando roupas confortáveis"
+          />
+          <div class="hero-inner">
+            <div class="hero-content">
+              <h2 class="hero-title">Brincar é o melhor programa</h2>
+              <p class="hero-subtitle">Peças confortáveis que acompanham cada corrida, pulo e descoberta dos pequenos.</p>
+              <div class="hero-actions">
+                <a class="btn btn-primary" href="shop.html">Ver novidades</a>
               </div>
             </div>
           </div>
@@ -92,14 +122,14 @@
           <img
             class="hero-slide-image"
             src="img/hero/hero2.jpg"
-            alt="Look infantil preparado para dias de parque e praia"
+            alt="Look infantil leve e colorido para dias de passeio"
           />
           <div class="hero-inner">
             <div class="hero-content">
-              <h2 class="hero-title">Estilo que combina com o verão</h2>
-              <p class="hero-subtitle">Do parque à praia, looks pensados pra cada momento do verão dos pequenos.</p>
+              <h2 class="hero-title">Liberdade para explorar</h2>
+              <p class="hero-subtitle">Roupas leves e coloridas para os dias de passeio, do RN aos 18 anos.</p>
               <div class="hero-actions">
-                <a class="btn btn-primary" href="#looks-de-verao">Ver looks de verão →</a>
+                <a class="btn btn-primary" href="shop.html">Ver novidades</a>
               </div>
             </div>
           </div>
@@ -109,12 +139,12 @@
           <img
             class="hero-slide-image"
             src="img/hero/hero3.png"
-            alt="Crianças brincando com conjuntos confortáveis"
+            alt="Conjunto infantil colorido"
           />
           <div class="hero-inner">
             <div class="hero-content">
-              <h2 class="hero-title">Feito pra brincar sem parar</h2>
-              <p class="hero-subtitle">Conjuntos confortáveis, fáceis de vestir e prontos pra qualquer aventura. Por R$ 64,99.</p>
+              <h2 class="hero-title">Conjuntos que combinam com tudo</h2>
+              <p class="hero-subtitle">Looks prontos e práticos para o dia a dia, com as marcas que você já conhece.</p>
               <div class="hero-actions">
                 <a class="btn btn-primary" href="shop.html">Ver conjuntos →</a>
               </div>
@@ -148,6 +178,7 @@
         <button class="hero-dot is-active" type="button" data-hero-dot aria-label="Ir para o slide 1" aria-current="true"></button>
         <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 2" aria-current="false"></button>
         <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 3" aria-current="false"></button>
+        <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 4" aria-current="false"></button>
       </div>
     </section>
 
@@ -252,10 +283,10 @@
       </div>
     </section>
 
-    <!-- EDITORIAL "LOOKS DE VERÃO" -->
-    <section class="editorial" id="looks-de-verao">
+    <!-- EDITORIAL "LOOKS DE NATAL" -->
+    <section class="editorial" id="looks-de-natal">
       <div class="editorial-inner" data-editorial>
-        <div class="editorial-loading" aria-label="Carregando seleção de verão">
+        <div class="editorial-loading" aria-label="Carregando seleção de Natal">
           <span class="skeleton editorial-feature-skeleton"></span>
           <span class="editorial-list" aria-hidden="true">
             <span class="skeleton editorial-item-skeleton"></span>
