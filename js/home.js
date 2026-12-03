@@ -2,9 +2,9 @@ const HOME_PRODUCT_PREVIEW_COUNT = 8;
 const HERO_SLIDE_INTERVAL = 4000;
 const HERO_INTRO_DURATION = 900;
 const HOME_EDITORIAL_BLING_PRODUCT_IDS = [
-  16686012475,
-  16686012678,
-  16686012447,
+  16724549433,
+  16686012341,
+  16702575766,
 ];
 const HOME_BESTSELLERS_BLING_CATEGORY_ID = 14290233;
 
@@ -158,43 +158,30 @@ function renderEditorial(products) {
   const root = document.querySelector('[data-editorial]');
   if (!root) return;
 
-  const list = products
-    .map((product) => {
-      const price = lowestVariantPrice(product);
-      const priceLabel = price === null ? 'Indisponível' : formatPrice(price);
-      const media = product.imageUrl
-        ? `<img src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy" />`
-        : productImagePlaceholder();
-      return `
-        <a class="editorial-item" href="product.html?id=${product.id}">
-          <span class="editorial-item-media">${media}</span>
-          <span class="editorial-item-info">
-            <span class="editorial-item-category">${escapeHtml(product.categoryName || '')}</span>
-            <span class="editorial-item-name">${escapeHtml(product.name)}</span>
-            <span class="editorial-item-price">${priceLabel}</span>
-          </span>
-        </a>
-      `;
-    })
-    .join('');
+  const list = products.map((product) => buildProductCard(product)).join('');
 
   root.innerHTML = `
     <div class="editorial-feature">
-      <div class="editorial-copy">
-        <div class="editorial-eyebrow">Edição da estação</div>
-        <h2 class="editorial-title">Looks de Verão</h2>
-        <p class="editorial-text">Modelos leves e confortáveis para aproveitar os dias mais quentes.</p>
-      </div>
-      <a class="editorial-feature-media" href="shop.html" aria-label="Confira todos os produtos">
-        <img src="img/card-verao.jpg" alt="Look infantil de verão" loading="lazy" />
-        <span class="editorial-feature-cta">confira <span aria-hidden="true">→</span></span>
+      <a class="editorial-feature-media" href="shop.html?q=natal" aria-label="Ver todos os looks de Natal">
+        <img src="img/hero/card-natal.jpeg" alt="Presentes de Natal embrulhados com papel de poinsétia" loading="lazy" />
       </a>
+      <div class="editorial-copy">
+        <div class="editorial-eyebrow">Especial de Natal</div>
+        <h2 class="editorial-title">Looks de Natal</h2>
+        <p class="editorial-text">Três peças escolhidas a dedo para a ceia, as fotos em família e a troca de presentes.</p>
+        <div class="editorial-list">${list}</div>
+        <a class="editorial-feature-cta" href="shop.html?q=natal">
+          Ver todos os looks de Natal
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M5 12h13M13 6l6 6-6 6"></path>
+          </svg>
+        </a>
+      </div>
     </div>
-    <div class="editorial-list">${list}</div>
   `;
 }
 
-async function renderSummerEditorial() {
+async function renderChristmasEditorial() {
   const requests = HOME_EDITORIAL_BLING_PRODUCT_IDS.map((blingId) => apiGet(`/products/by-bling-id/${blingId}`));
   const results = await Promise.allSettled(requests);
   const products = results
@@ -224,5 +211,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initHeroCarousel();
   renderVaralLinks();
   renderBestSellers();
-  renderSummerEditorial();
+  renderChristmasEditorial();
 });
