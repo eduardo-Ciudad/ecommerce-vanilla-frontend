@@ -8,6 +8,60 @@ const HOME_EDITORIAL_BLING_PRODUCT_IDS = [
 ];
 const HOME_BESTSELLERS_BLING_CATEGORY_ID = 14290233;
 
+function removeCouponSlide() {
+  document.querySelector('[data-hero-coupon-slide]')?.remove();
+  document.querySelector('[data-hero-coupon-dot]')?.remove();
+  document.querySelectorAll('[data-hero-dot]').forEach((dot, index) => {
+    dot.setAttribute('aria-label', `Ir para o slide ${index + 1}`);
+  });
+}
+
+async function prepareCouponSlide(state) {
+  const slide = document.querySelector('[data-hero-coupon-slide]');
+  if (!slide) return;
+
+  try {
+    const coupon = await getCouponHighlight();
+    if (state.cancelled) return;
+    if (!coupon) {
+      removeCouponSlide();
+      return;
+    }
+
+    if (isAuthenticated()) {
+      const availableCoupons = await getAvailableCoupons();
+      if (state.cancelled) return;
+      const canUseCoupon = availableCoupons.some((availableCoupon) => (
+        String(availableCoupon.code).toUpperCase() === String(coupon.code).toUpperCase()
+      ));
+      if (!canUseCoupon) {
+        removeCouponSlide();
+        return;
+      }
+    }
+
+    if (state.cancelled) return;
+
+    const couponPercent = slide.querySelector('[data-coupon-percent]');
+    const couponCode = slide.querySelector('[data-coupon-code]');
+    const couponAction = slide.querySelector('[data-coupon-action]');
+    couponPercent.textContent = Number(coupon.discountPercent).toLocaleString('pt-BR', {
+      maximumFractionDigits: 2,
+    });
+    couponCode.textContent = String(coupon.code ?? '');
+    if (isAuthenticated()) {
+      couponAction.textContent = 'Ver produtos';
+      couponAction.href = 'shop.html';
+    } else {
+      couponAction.textContent = 'Criar minha conta';
+      couponAction.href = 'auth.html?tab=register';
+    }
+  } catch (error) {
+    if (state.cancelled) return;
+    removeCouponSlide();
+  }
+}
+
 function initHeroCarousel() {
   const hero = document.querySelector('.hero');
   if (!hero) return;
@@ -207,7 +261,24 @@ async function renderBestSellers() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  const prepareState = { cancelled: false };
+  let timeoutId;
+  const preparePromise = prepareCouponSlide(prepareState);
+  const timeoutPromise = new Promise((resolve) => {
+    timeoutId = window.setTimeout(() => {
+      if (!prepareState.cancelled) {
+        prepareState.cancelled = true;
+        removeCouponSlide();
+      }
+      resolve();
+    }, 2000);
+  });
+  await Promise.race([
+    preparePromise,
+    timeoutPromise,
+  ]);
+  window.clearTimeout(timeoutId);
   initHeroCarousel();
   renderVaralLinks();
   renderBestSellers();

@@ -156,6 +156,138 @@
   outline-offset: 3px;
 }
 
+.hero-slide--cupom {
+  display: flex;
+  background: #0E5C66;
+}
+
+.hero-slide--cupom::after {
+  display: none;
+}
+
+.hero-slide--cupom .hero-slide-image {
+  flex: 0 0 60%;
+  width: 60%;
+  object-position: 50% 40%;
+}
+
+.hero-coupon-panel {
+  flex: 0 0 40%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  background: #0E5C66;
+  color: #FFFFFF;
+}
+
+.hero-coupon-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 28px 24px;
+  text-align: center;
+}
+
+.hero-coupon-title {
+  margin: 0;
+  color: #FFC421;
+  font-family: var(--font-heading);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 0.98;
+  text-transform: uppercase;
+}
+
+.hero-coupon-off {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  line-height: 0.78;
+}
+
+.hero-coupon-off strong {
+  font-size: 150px;
+  letter-spacing: -6px;
+}
+
+.hero-coupon-off span {
+  font-size: 64px;
+  text-align: left;
+}
+
+.hero-coupon-subtitle {
+  margin: -4px 0 0;
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.hero-coupon-code-label {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+
+.hero-coupon-code {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 5px 12px;
+  border: 1px dashed #FFFFFF;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.hero-coupon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  margin-top: 4px;
+  padding: 12px 28px;
+  background: #FFFFFF;
+  color: #0E5C66;
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.hero-coupon-action:hover {
+  color: #0E5C66;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+.hero-coupon-action:focus-visible {
+  outline: 3px solid #FFC421;
+  outline-offset: 3px;
+}
+
+.hero-coupon-note {
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.hero-coupon-stripe {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+.hero-coupon-stripe span:nth-child(1) { background: #29BFCF; }
+.hero-coupon-stripe span:nth-child(2) { background: #F5851F; }
+.hero-coupon-stripe span:nth-child(3) { background: #A5CE3A; }
+.hero-coupon-stripe span:nth-child(4) { background: #FFC421; }
+.hero-coupon-stripe span:nth-child(5) { background: #E63B2E; }
+
 .hero-title {
   font-family: var(--font-heading);
   font-size: 44px;
@@ -363,15 +495,15 @@
     min-height: 580px;
   }
 
-  .hero-slide:nth-child(2) .hero-slide-image {
+  .hero-slide--brincar .hero-slide-image {
     content: url('../img/hero/hero1-mobile.png');
   }
 
-  .hero-slide:nth-child(3) .hero-slide-image {
+  .hero-slide--explorar .hero-slide-image {
     content: url('../img/hero/hero2-mobile.png');
   }
 
-  .hero-slide:nth-child(4) .hero-slide-image {
+  .hero-slide--conjuntos .hero-slide-image {
     content: url('../img/hero/hero3-mobile.png');
   }
 
@@ -482,6 +614,67 @@
 
   .hero-slide--natal .hero-natal-btn--secondary {
     display: none;
+  }
+
+  .hero-slide--cupom {
+    display: block;
+  }
+
+  .hero-slide--cupom .hero-slide-image {
+    display: block;
+    width: 100%;
+    height: 45%;
+    object-position: 50% 40%;
+  }
+
+  .hero-coupon-panel {
+    width: 100%;
+    height: 55%;
+  }
+
+  .hero-coupon-content {
+    gap: 5px;
+    padding: 14px 24px 10px;
+  }
+
+  .hero-coupon-title {
+    font-size: 25px;
+  }
+
+  .hero-coupon-off {
+    gap: 5px;
+  }
+
+  .hero-coupon-off strong {
+    font-size: 84px;
+    letter-spacing: -3px;
+  }
+
+  .hero-coupon-off span {
+    font-size: 36px;
+  }
+
+  .hero-coupon-subtitle {
+    font-size: 16px;
+  }
+
+  .hero-coupon-code-label {
+    font-size: 12px;
+  }
+
+  .hero-coupon-code {
+    padding: 4px 9px;
+  }
+
+  .hero-coupon-action {
+    min-height: 38px;
+    margin-top: 2px;
+    padding: 9px 20px;
+    font-size: 12px;
+  }
+
+  .hero-coupon-note {
+    font-size: 10px;
   }
 
 

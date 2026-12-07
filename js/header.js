@@ -76,6 +76,33 @@ function initFooterTrustStrip() {
   footer.prepend(trustStrip);
 }
 
+function initCouponTopbarRotation(coupon, topbar, topbarFull, topbarShort, shippingMessages) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (reducedMotion.matches) return;
+
+  const couponPercent = `${Number(coupon.discountPercent).toLocaleString('pt-BR', {
+    maximumFractionDigits: 2,
+  })}%`;
+  const couponCode = String(coupon.code ?? '');
+  const couponMessages = {
+    full: `${couponPercent} OFF na primeira compra com o cupom ${couponCode}`,
+    short: `1ª compra: ${couponPercent} OFF com ${couponCode}`,
+  };
+  let showingCoupon = false;
+
+  topbar.dataset.topbarRotating = 'true';
+  window.setInterval(() => {
+    topbar.classList.add('is-fading');
+    window.setTimeout(() => {
+      showingCoupon = !showingCoupon;
+      const messages = showingCoupon ? couponMessages : shippingMessages;
+      topbarFull.textContent = messages.full;
+      topbarShort.textContent = messages.short;
+      topbar.classList.remove('is-fading');
+    }, 180);
+  }, 5000);
+}
+
 async function initFreeShippingMessages() {
   const rule = await getFreeShippingRule();
   if (!rule) return;
@@ -97,6 +124,25 @@ async function initFreeShippingMessages() {
     footerMessage.textContent = message;
     footerBrand.append(footerMessage);
   }
+
+  const topbar = topbarFull?.closest('.topbar');
+  if (!topbar || !topbarFull || !topbarShort) return;
+
+  const coupon = await getCouponHighlight();
+  if (!coupon) return;
+
+  if (isAuthenticated()) {
+    const availableCoupons = await getAvailableCoupons();
+    const canUseCoupon = availableCoupons.some((availableCoupon) => (
+      String(availableCoupon.code).toUpperCase() === String(coupon.code).toUpperCase()
+    ));
+    if (!canUseCoupon) return;
+  }
+
+  initCouponTopbarRotation(coupon, topbar, topbarFull, topbarShort, {
+    full: topbarFull.textContent,
+    short: topbarShort.textContent,
+  });
 }
 
 function buildHeaderMarkup() {

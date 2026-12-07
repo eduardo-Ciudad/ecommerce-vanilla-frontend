@@ -101,7 +101,41 @@
           </div>
         </article>
 
-        <article class="hero-slide" data-hero-slide aria-hidden="true">
+        <article
+          class="hero-slide hero-slide--cupom"
+          data-hero-slide
+          data-hero-coupon-slide
+          aria-hidden="true"
+        >
+          <img
+            class="hero-slide-image"
+            src="img/hero/hero-cupom.jpg"
+            alt="Menina abrindo um presente"
+          />
+          <div class="hero-coupon-panel">
+            <div class="hero-coupon-content">
+              <h2 class="hero-coupon-title">Sua primeira<br />compra vale mais</h2>
+              <div class="hero-coupon-off" aria-label="Desconto de 10 por cento">
+                <strong data-coupon-percent>10</strong>
+                <span>%<br />OFF</span>
+              </div>
+              <p class="hero-coupon-subtitle">no seu primeiro pedido</p>
+              <p class="hero-coupon-code-label">
+                Use o código
+                <strong class="hero-coupon-code" data-coupon-code>BEMVINDO10</strong>
+              </p>
+              <a class="hero-coupon-action" data-coupon-action href="auth.html?tab=register">
+                Criar minha conta
+              </a>
+              <small class="hero-coupon-note">Válido só na primeira compra, 1 uso por cliente.</small>
+            </div>
+            <div class="hero-coupon-stripe" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="hero-slide hero-slide--brincar" data-hero-slide aria-hidden="true">
           <img
             class="hero-slide-image"
             src="img/hero/hero1.jpg"
@@ -118,7 +152,7 @@
           </div>
         </article>
 
-        <article class="hero-slide" data-hero-slide aria-hidden="true">
+        <article class="hero-slide hero-slide--explorar" data-hero-slide aria-hidden="true">
           <img
             class="hero-slide-image"
             src="img/hero/hero2.jpg"
@@ -135,7 +169,7 @@
           </div>
         </article>
 
-        <article class="hero-slide" data-hero-slide aria-hidden="true">
+        <article class="hero-slide hero-slide--conjuntos" data-hero-slide aria-hidden="true">
           <img
             class="hero-slide-image"
             src="img/hero/hero3.png"
@@ -176,9 +210,23 @@
 
       <div class="hero-dots" aria-label="Selecionar destaque">
         <button class="hero-dot is-active" type="button" data-hero-dot aria-label="Ir para o slide 1" aria-current="true"></button>
-        <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 2" aria-current="false"></button>
+        <button
+          class="hero-dot"
+          type="button"
+          data-hero-dot
+          data-hero-coupon-dot
+          aria-label="Ir para o slide 2"
+          aria-current="false"
+        ></button>
         <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 3" aria-current="false"></button>
         <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 4" aria-current="false"></button>
+        <button
+          class="hero-dot"
+          type="button"
+          data-hero-dot
+          aria-label="Ir para o slide 5"
+          aria-current="false"
+        ></button>
       </div>
     </section>
 

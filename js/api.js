@@ -409,6 +409,27 @@ function getFreeShippingRule() {
   return freeShippingRulePromise;
 }
 
+let couponHighlightPromise = null;
+
+function getCouponHighlight() {
+  if (!couponHighlightPromise) {
+    couponHighlightPromise = apiGet('/coupons/highlight').catch(() => null);
+  }
+  return couponHighlightPromise;
+}
+
+let availableCouponsPromise = null;
+
+function getAvailableCoupons() {
+  if (!isAuthenticated()) return Promise.resolve([]);
+  if (!availableCouponsPromise) {
+    availableCouponsPromise = apiGet('/coupons/available')
+      .then((coupons) => (Array.isArray(coupons) ? coupons : []))
+      .catch(() => []);
+  }
+  return availableCouponsPromise;
+}
+
 async function apiPost(endpoint, body, options = {}) {
   return apiFetch(endpoint, { ...options, method: 'POST', body: JSON.stringify(body) });
 }
