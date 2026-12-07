@@ -39,12 +39,15 @@
     <main class="admin-content">
       <div class="admin-page-header">
         <div><h1>Cupons</h1><p class="admin-page-subtitle" data-coupons-subtitle>Carregando...</p></div>
-        <button class="btn btn-primary" type="button" data-new-coupon-btn><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Novo Cupom</button>
+        <div class="admin-page-actions">
+          <label><input type="checkbox" data-show-personal-coupons /> Mostrar cupons pessoais</label>
+          <button class="btn btn-primary" type="button" data-new-coupon-btn><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Novo Cupom</button>
+        </div>
       </div>
       <div class="admin-table-wrapper">
         <table class="admin-table">
-          <thead><tr><th>Código</th><th>Desconto</th><th>Status</th><th>Criado em</th><th>Ações</th></tr></thead>
-          <tbody data-coupons-tbody><tr><td colspan="5"><div class="skeleton skeleton-block-sm"></div></td></tr></tbody>
+          <thead><tr><th>Código</th><th>Desconto</th><th>Regras</th><th>Validade</th><th>Usos</th><th>Status</th><th>Criado em</th><th>Ações</th></tr></thead>
+          <tbody data-coupons-tbody><tr><td colspan="8"><div class="skeleton skeleton-block-sm"></div></td></tr></tbody>
         </table>
       </div>
     </main>
