@@ -538,11 +538,123 @@ function removeAppliedCoupon({ errorMessage = '' } = {}) {
   }
 }
 
-async function applyCoupon() {
+function formatCouponAvailableDate(expiresAt) {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+  }).format(new Date(expiresAt));
+}
+
+function couponAvailableCardMarkup(coupon) {
+  const percent = escapeHtml(formatCouponPercent(coupon.discountPercent));
+  const code = escapeHtml(coupon.code);
+  const codeAttribute = escapeAttr(coupon.code);
+  const expiry = coupon.expiresAt
+    ? `<span>até ${escapeHtml(formatCouponAvailableDate(coupon.expiresAt))}</span>`
+    : '';
+  const personal = coupon.personal
+    ? '<span>Exclusivo pra você</span>'
+    : '';
+  const firstPurchase = coupon.firstPurchaseOnly
+    ? '<span>Primeira compra</span>'
+    : '';
+  const borderClass = coupon.personal ? ' checkout-available-coupon--personal' : '';
+
+  return `
+    <article class="checkout-available-coupon${borderClass}">
+      <strong class="checkout-available-coupon-percent">${percent}%</strong>
+      <div class="checkout-available-coupon-details">
+        <strong>${code}</strong>
+        <div class="checkout-available-coupon-meta">
+          ${firstPurchase}
+          ${personal}
+          ${expiry}
+        </div>
+      </div>
+      <button
+        class="checkout-available-coupon-apply"
+        type="button"
+        data-available-coupon-code="${codeAttribute}"
+      >
+        Aplicar
+      </button>
+    </article>
+  `;
+}
+
+function couponHighlightMarkup(coupon) {
+  return `
+    <div class="checkout-coupon-highlight">
+      <div class="checkout-coupon-highlight-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+          <path d="M2 7h20v5H2zM12 7v15" />
+          <path d="M12 7H8.5a2.5 2.5 0 1 1 2.5-2.5C11 6 12 7 12 7Zm0 0h3.5A2.5 2.5 0 1 0 13 4.5C13 6 12 7 12 7Z" />
+        </svg>
+      </div>
+      <div class="checkout-coupon-highlight-copy">
+        <strong>
+          Você ganhou ${escapeHtml(formatCouponPercent(coupon.discountPercent))}% na primeira compra
+        </strong>
+        <span>Cupom ${escapeHtml(coupon.code)}</span>
+      </div>
+      <button
+        class="checkout-coupon-highlight-apply"
+        type="button"
+        data-available-coupon-code="${escapeAttr(coupon.code)}"
+      >
+        Aplicar
+      </button>
+    </div>
+  `;
+}
+
+async function renderAvailableCoupons() {
+  try {
+    const availableCoupons = await apiGet('/coupons/available');
+    if (!Array.isArray(availableCoupons)) return;
+
+    const couponBlock = document.querySelector('[data-coupon-block]');
+    const highlight = document.querySelector('[data-coupon-highlight]');
+    const toggle = document.querySelector('[data-coupon-available-toggle]');
+    const list = document.querySelector('[data-coupon-available-list]');
+    if (!couponBlock || !highlight || !toggle || !list) return;
+
+    const highlightedCoupon = availableCoupons.find((coupon) => coupon.firstPurchaseOnly);
+    if (highlightedCoupon) {
+      highlight.innerHTML = couponHighlightMarkup(highlightedCoupon);
+      highlight.hidden = false;
+    }
+
+    if (!availableCoupons.length) return;
+
+    toggle.textContent = `Ver cupons disponíveis (${availableCoupons.length})`;
+    toggle.hidden = false;
+    list.innerHTML = availableCoupons.map(couponAvailableCardMarkup).join('');
+
+    toggle.addEventListener('click', () => {
+      list.hidden = !list.hidden;
+      toggle.setAttribute('aria-expanded', String(!list.hidden));
+    });
+    couponBlock.querySelectorAll('[data-available-coupon-code]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const code = button.dataset.availableCouponCode;
+        const input = document.querySelector('[data-coupon-input]');
+        if (input) input.value = code;
+        applyCouponCode(code);
+      });
+    });
+  } catch (error) {
+    // A lista indisponível não impede a aplicação manual do cupom.
+  }
+}
+
+async function applyCouponCode(code) {
   const input = document.querySelector('[data-coupon-input]');
   const button = document.querySelector('[data-coupon-apply]');
   const errorEl = document.querySelector('[data-coupon-error]');
-  const code = input.value.trim();
+  code = String(code || '').trim();
 
   errorEl.textContent = '';
   if (!code) {
@@ -793,11 +905,20 @@ function renderCheckoutFromCart(cart, addresses) {
           ${cart.items.map(cartItemRow).join('')}
         </ul>
         <div class="checkout-coupon" data-coupon-block>
+          <div data-coupon-highlight hidden></div>
           <label class="checkout-field-label" for="checkout-coupon-code">Cupom</label>
           <div class="checkout-coupon-controls">
             <input class="form-control" id="checkout-coupon-code" type="text" placeholder="Digite o código" maxlength="50" autocomplete="off" aria-describedby="checkout-coupon-error" data-coupon-input />
             <button class="btn btn-secondary" type="button" data-coupon-apply>Aplicar</button>
           </div>
+          <button
+            class="checkout-coupon-available-toggle"
+            type="button"
+            data-coupon-available-toggle
+            aria-expanded="false"
+            hidden
+          ></button>
+          <div class="checkout-coupon-available-list" data-coupon-available-list hidden></div>
         </div>
         <div class="checkout-summary-item" data-discount-row hidden>
           <span>Desconto (<span data-discount-label></span>) <button class="checkout-coupon-remove" type="button" data-coupon-remove>Remover</button></span>
@@ -824,15 +945,19 @@ function renderCheckoutFromCart(cart, addresses) {
   `;
 
   renderAddressContent(pseudoOrder, addresses);
-  document.querySelector('[data-coupon-apply]').addEventListener('click', applyCoupon);
-  document.querySelector('[data-coupon-input]').addEventListener('keydown', (event) => {
+  const couponInput = document.querySelector('[data-coupon-input]');
+  document.querySelector('[data-coupon-apply]').addEventListener('click', () => {
+    applyCouponCode(couponInput.value);
+  });
+  couponInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      applyCoupon();
+      applyCouponCode(couponInput.value);
     }
   });
   document.querySelector('[data-coupon-remove]').addEventListener('click', () => removeAppliedCoupon());
   document.querySelector('[data-continue-btn]').addEventListener('click', () => createOrderAndProceed());
+  renderAvailableCoupons();
 }
 
 async function createOrderAndProceed() {
