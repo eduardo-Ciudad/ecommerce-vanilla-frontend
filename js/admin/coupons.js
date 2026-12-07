@@ -5,11 +5,36 @@ function formatCouponPercent(percent) {
 }
 
 function formatCouponDate(date) {
-  return new Date(date).toLocaleDateString('pt-BR', {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
-  });
+  }).format(new Date(date));
+}
+
+function dateInSaoPaulo(date) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date(date));
+}
+
+function todayInSaoPaulo() {
+  return dateInSaoPaulo(new Date());
+}
+
+function couponPayload(coupon = {}, overrides = {}) {
+  return {
+    code: coupon.code || '',
+    discountPercent: Number(coupon.discountPercent),
+    active: Boolean(coupon.active),
+    firstPurchaseOnly: Boolean(coupon.firstPurchaseOnly),
+    userId: coupon.userId || null,
+    maxUses: coupon.maxUses == null ? null : Number(coupon.maxUses),
+    maxUsesPerUser: coupon.maxUsesPerUser == null ? null : Number(coupon.maxUsesPerUser),
+    expiresOn: coupon.expiresAt ? dateInSaoPaulo(coupon.expiresAt) : null,
+    ...overrides,
+  };
 }
 
 function setCouponFieldError(input, message) {
@@ -21,7 +46,10 @@ function setCouponFieldError(input, message) {
 function validateCouponForm(form) {
   const code = form.code.value.trim().toUpperCase();
   const rawDiscount = form.discountPercent.value.trim();
-  const discountPercent = Number(rawDiscount);
+  const discountPercent = Number(rawDiscount.replace(',', '.'));
+  const rawMaxUses = form.maxUses.value.trim();
+  const rawMaxUsesPerUser = form.maxUsesPerUser.value.trim();
+  const expiresOn = form.expiresOn.value || null;
   let valid = true;
 
   form.querySelectorAll('.form-group').forEach((group) => {
@@ -42,31 +70,92 @@ function validateCouponForm(form) {
     valid = false;
   }
 
-  return valid ? { code, discountPercent } : null;
+  const validatePositiveInteger = (input, raw, label) => {
+    if (raw && (!/^\d+$/.test(raw) || Number(raw) < 1)) {
+      setCouponFieldError(input, `${label} deve ser um inteiro maior ou igual a 1`);
+      valid = false;
+    }
+  };
+  validatePositiveInteger(form.maxUses, rawMaxUses, 'O limite total de usos');
+  validatePositiveInteger(form.maxUsesPerUser, rawMaxUsesPerUser, 'Os usos por cliente');
+  if (expiresOn && expiresOn < todayInSaoPaulo()) {
+    setCouponFieldError(form.expiresOn, 'Escolha hoje ou uma data futura');
+    valid = false;
+  }
+
+  if (!valid) return null;
+  return {
+    code,
+    discountPercent,
+    firstPurchaseOnly: form.firstPurchaseOnly.checked,
+    maxUses: rawMaxUses ? Number(rawMaxUses) : null,
+    maxUsesPerUser: rawMaxUsesPerUser ? Number(rawMaxUsesPerUser) : null,
+    expiresOn,
+  };
+}
+
+function visibleCoupons() {
+  const showPersonal = document.querySelector('[data-show-personal-coupons]').checked;
+  return couponsCache.filter((coupon) => showPersonal || !coupon.userId);
+}
+
+function renderCouponRules(coupon) {
+  const rules = [];
+  if (coupon.firstPurchaseOnly) rules.push('1ª compra');
+  if (coupon.userId) rules.push('Pessoal');
+  if (coupon.maxUsesPerUser != null) {
+    rules.push(`${escapeHtml(coupon.maxUsesPerUser)} por cliente`);
+  }
+  return rules.length
+    ? rules.map((rule) => `<span class="badge">${rule}</span>`).join(' ')
+    : '—';
+}
+
+function renderCouponValidity(coupon) {
+  if (!coupon.expiresAt) return 'Sem validade';
+  if (new Date(coupon.expiresAt).getTime() < Date.now()) {
+    return '<span class="badge badge-cancelled">Expirado</span>';
+  }
+  return `até ${escapeHtml(formatCouponDate(coupon.expiresAt))}`;
 }
 
 function renderCouponsTable() {
   const tbody = document.querySelector('[data-coupons-tbody]');
+  const coupons = visibleCoupons();
   const subtitle = document.querySelector('[data-coupons-subtitle]');
-  subtitle.textContent = `${couponsCache.length} cupom${couponsCache.length === 1 ? '' : 'ns'} cadastrado${couponsCache.length === 1 ? '' : 's'}`;
+  subtitle.textContent = `${coupons.length} cupom${coupons.length === 1 ? '' : 'ns'} `
+    + `visível${coupons.length === 1 ? '' : 'is'}`;
 
-  if (!couponsCache.length) {
-    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state">Nenhum cupom cadastrado ainda.</div></td></tr>';
+  if (!coupons.length) {
+    const message = couponsCache.length
+      ? 'Só há cupons pessoais. Marque \'Mostrar cupons pessoais\' para ver.'
+      : 'Nenhum cupom cadastrado ainda.';
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">${message}</div></td></tr>`;
     return;
   }
 
-  tbody.innerHTML = couponsCache.map((coupon) => {
+  tbody.innerHTML = coupons.map((coupon) => {
     const id = escapeAttr(coupon.id);
+    const maxUses = coupon.maxUses == null ? '' : ` / ${escapeHtml(coupon.maxUses)}`;
     return `
       <tr>
         <td><strong>${escapeHtml(coupon.code)}</strong></td>
-        <td>${formatCouponPercent(coupon.discountPercent)}</td>
-        <td><span class="badge ${coupon.active ? 'badge-paid' : 'badge-cancelled'}">${coupon.active ? 'Ativo' : 'Inativo'}</span></td>
-        <td>${formatCouponDate(coupon.createdAt)}</td>
+        <td>${escapeHtml(formatCouponPercent(coupon.discountPercent))}</td>
+        <td>${renderCouponRules(coupon)}</td>
+        <td>${renderCouponValidity(coupon)}</td>
+        <td>${escapeHtml(coupon.usesCount ?? 0)}${maxUses}</td>
+        <td>
+          <span class="badge ${coupon.active ? 'badge-paid' : 'badge-cancelled'}">
+            ${coupon.active ? 'Ativo' : 'Inativo'}
+          </span>
+        </td>
+        <td>${escapeHtml(formatCouponDate(coupon.createdAt))}</td>
         <td>
           <div class="admin-table-actions">
             <button class="btn btn-ghost btn-sm" type="button" data-edit-coupon="${id}">Editar</button>
-            <button class="btn btn-ghost btn-sm" type="button" data-toggle-coupon="${id}">${coupon.active ? 'Desativar' : 'Reativar'}</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-toggle-coupon="${id}">
+              ${coupon.active ? 'Desativar' : 'Reativar'}
+            </button>
           </div>
         </td>
       </tr>
@@ -84,17 +173,49 @@ function renderCouponsTable() {
 function couponFormContent(coupon) {
   const content = document.createElement('form');
   content.addEventListener('submit', (event) => event.preventDefault());
+  const expiresOn = coupon?.expiresAt ? dateInSaoPaulo(coupon.expiresAt) : '';
   content.innerHTML = `
     <div class="form-group">
       <label for="coupon-code">Código</label>
-      <input class="form-control" id="coupon-code" name="code" type="text" maxlength="50" value="${escapeAttr(coupon?.code || '')}" required />
+      <input class="form-control" id="coupon-code" name="code" type="text" maxlength="50"
+        value="${escapeAttr(coupon?.code || '')}" required />
       <p class="form-error"></p>
     </div>
     <div class="form-group">
       <label for="coupon-discount">Desconto %</label>
-      <input class="form-control" id="coupon-discount" name="discountPercent" type="number" min="1" max="90" step="0.01" value="${coupon ? escapeAttr(coupon.discountPercent) : ''}" required />
+      <input class="form-control" id="coupon-discount" name="discountPercent" type="number" min="1" max="90" step="0.01"
+        value="${coupon ? escapeAttr(coupon.discountPercent) : ''}" required />
       <p class="form-error"></p>
     </div>
+    <div class="form-group">
+      <label>
+        <input name="firstPurchaseOnly" type="checkbox" ${coupon?.firstPurchaseOnly ? 'checked' : ''} />
+        Só na primeira compra
+      </label>
+      <p class="form-error"></p>
+    </div>
+    <div class="form-group">
+      <label for="coupon-max-uses">Limite total de usos</label>
+      <input class="form-control" id="coupon-max-uses" name="maxUses" type="number" min="1" step="1"
+        value="${coupon?.maxUses != null ? escapeAttr(coupon.maxUses) : ''}" />
+      <small>Deixe vazio para ilimitado</small>
+      <p class="form-error"></p>
+    </div>
+    <div class="form-group">
+      <label for="coupon-max-uses-per-user">Usos por cliente</label>
+      <input class="form-control" id="coupon-max-uses-per-user" name="maxUsesPerUser" type="number" min="1" step="1"
+        value="${coupon?.maxUsesPerUser != null ? escapeAttr(coupon.maxUsesPerUser) : ''}" />
+      <small>1 = cada cliente usa uma vez</small>
+      <p class="form-error"></p>
+    </div>
+    <div class="form-group">
+      <label for="coupon-expires-on">Válido até</label>
+      <input class="form-control" id="coupon-expires-on" name="expiresOn" type="date" min="${todayInSaoPaulo()}"
+        value="${escapeAttr(expiresOn)}" />
+      <small>Vale até 23:59 do dia escolhido</small>
+      <p class="form-error"></p>
+    </div>
+    ${coupon?.userId ? '<p class="admin-note">Cupom pessoal de um cliente</p>' : ''}
     ${coupon ? `
       <div class="form-group coupon-active-field">
         <label><input name="active" type="checkbox" ${coupon.active ? 'checked' : ''} /> Ativo</label>
@@ -123,13 +244,17 @@ function openCouponModal(id = null) {
       confirmButton.disabled = true;
       try {
         if (coupon) {
-          await apiPut(`/coupons/${encodeURIComponent(coupon.id)}`, {
+          await apiPut(`/coupons/${encodeURIComponent(coupon.id)}`, couponPayload(coupon, {
             ...values,
             active: form.active.checked,
-          });
+          }));
           showToast('Cupom atualizado com sucesso', 'success');
         } else {
-          await apiPost('/coupons', values);
+          await apiPost('/coupons', {
+            ...couponPayload({}, { active: true }),
+            ...values,
+            userId: null,
+          });
           showToast('Cupom criado com sucesso', 'success');
         }
         closeModal();
@@ -146,7 +271,8 @@ function openCouponModal(id = null) {
 function confirmDeactivateCoupon(coupon, triggerButton) {
   const modal = openModal({
     title: 'Desativar cupom',
-    content: `<p>O cupom <strong>${escapeHtml(coupon.code)}</strong> deixará de funcionar no checkout. Pedidos já feitos não são afetados.</p>`,
+    content: `<p>O cupom <strong>${escapeHtml(coupon.code)}</strong> deixará de funcionar no checkout. `
+      + 'Pedidos já feitos não são afetados.</p>',
     confirmLabel: 'Desativar',
     onConfirm: async () => {
       const confirmButton = modal.querySelector('[data-action="confirm"]');
@@ -174,14 +300,9 @@ async function toggleCoupon(id, button) {
     confirmDeactivateCoupon(coupon, button);
     return;
   }
-
   button.disabled = true;
   try {
-    await apiPut(`/coupons/${encodeURIComponent(coupon.id)}`, {
-      code: coupon.code,
-      discountPercent: Number(coupon.discountPercent),
-      active: true,
-    });
+    await apiPut(`/coupons/${encodeURIComponent(coupon.id)}`, couponPayload(coupon, { active: true }));
     showToast('Cupom reativado com sucesso', 'success');
     await loadCoupons();
   } catch (error) {
@@ -202,7 +323,8 @@ async function loadCoupons() {
     couponsCache = response.content;
     renderCouponsTable();
   } catch (error) {
-    document.querySelector('[data-coupons-tbody]').innerHTML = '<tr><td colspan="5"><div class="empty-state">Não foi possível carregar os cupons.</div></td></tr>';
+    document.querySelector('[data-coupons-tbody]').innerHTML = '<tr><td colspan="8">'
+      + '<div class="empty-state">Não foi possível carregar os cupons.</div></td></tr>';
     showToast(error.message || 'Erro ao carregar cupons', 'error');
   } finally {
     newButton.disabled = false;
@@ -212,6 +334,7 @@ async function loadCoupons() {
 async function initCouponsPage() {
   if (!requireAdmin()) return;
   document.querySelector('[data-new-coupon-btn]').addEventListener('click', () => openCouponModal());
+  document.querySelector('[data-show-personal-coupons]').addEventListener('change', renderCouponsTable);
   await loadCoupons();
 }
 
