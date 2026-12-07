@@ -29,6 +29,7 @@ function couponPayload(coupon = {}, overrides = {}) {
     discountPercent: Number(coupon.discountPercent),
     active: Boolean(coupon.active),
     firstPurchaseOnly: Boolean(coupon.firstPurchaseOnly),
+    listed: Boolean(coupon.listed),
     userId: coupon.userId || null,
     maxUses: coupon.maxUses == null ? null : Number(coupon.maxUses),
     maxUsesPerUser: coupon.maxUsesPerUser == null ? null : Number(coupon.maxUsesPerUser),
@@ -88,6 +89,7 @@ function validateCouponForm(form) {
     code,
     discountPercent,
     firstPurchaseOnly: form.firstPurchaseOnly.checked,
+    listed: form.listed ? form.listed.checked : false,
     maxUses: rawMaxUses ? Number(rawMaxUses) : null,
     maxUsesPerUser: rawMaxUsesPerUser ? Number(rawMaxUsesPerUser) : null,
     expiresOn,
@@ -101,6 +103,7 @@ function visibleCoupons() {
 
 function renderCouponRules(coupon) {
   const rules = [];
+  if (coupon.listed) rules.push('No site');
   if (coupon.firstPurchaseOnly) rules.push('1ª compra');
   if (coupon.userId) rules.push('Pessoal');
   if (coupon.maxUsesPerUser != null) {
@@ -194,6 +197,16 @@ function couponFormContent(coupon) {
       </label>
       <p class="form-error"></p>
     </div>
+    ${!coupon?.userId ? `
+      <div class="form-group">
+        <label>
+          <input name="listed" type="checkbox" ${coupon?.listed ? 'checked' : ''} />
+          Mostrar no site
+        </label>
+        <small>Aparece em Cupons disponíveis no checkout e nos banners do site, quando for de primeira compra</small>
+        <p class="form-error"></p>
+      </div>
+    ` : ''}
     <div class="form-group">
       <label for="coupon-max-uses">Limite total de usos</label>
       <input class="form-control" id="coupon-max-uses" name="maxUses" type="number" min="1" step="1"
@@ -302,7 +315,10 @@ async function toggleCoupon(id, button) {
   }
   button.disabled = true;
   try {
-    await apiPut(`/coupons/${encodeURIComponent(coupon.id)}`, couponPayload(coupon, { active: true }));
+    await apiPut(`/coupons/${encodeURIComponent(coupon.id)}`, couponPayload(coupon, {
+      active: true,
+      listed: coupon.userId ? false : Boolean(coupon.listed),
+    }));
     showToast('Cupom reativado com sucesso', 'success');
     await loadCoupons();
   } catch (error) {
