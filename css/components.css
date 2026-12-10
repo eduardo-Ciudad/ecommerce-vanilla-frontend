@@ -215,6 +215,11 @@ body {
   color: var(--color-text);
 }
 
+.categories-dropdown-trigger:focus-visible {
+  outline: 3px solid var(--color-primary-text);
+  outline-offset: 2px;
+}
+
 .categories-dropdown-trigger svg {
   width: 14px;
   height: 14px;
@@ -243,7 +248,6 @@ body {
   display: none;
   visibility: hidden;
   opacity: 0;
-  pointer-events: none;
   z-index: 110;
 }
 
@@ -276,7 +280,7 @@ body {
   border-top: 1px solid var(--color-border-light);
   border-radius: 0;
   font-weight: 600;
-  color: var(--color-primary-text);
+  color: var(--color-primary);
 }
 
 .header-search {
@@ -684,6 +688,49 @@ body {
   .header-mobile-menu-link:hover,
   .header-mobile-category-list a:hover {
     background: var(--color-surface);
+  }
+
+  .header-mobile-departments {
+    display: grid;
+    gap: 2px;
+  }
+
+  .header-mobile-department {
+    min-height: 44px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    color: var(--color-ink);
+  }
+
+  .header-mobile-department:hover,
+  .header-mobile-department:focus-visible {
+    background: var(--color-surface);
+  }
+
+  .header-mobile-department .header-department-label {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .header-mobile-department .header-department-sublabel {
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .header-mobile-sizes {
+    margin-top: var(--space-xs);
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--color-border-light);
+  }
+
+  .header-mobile-size-list {
+    display: grid;
+    gap: 2px;
   }
 
   .header-mobile-categories {
@@ -1116,7 +1163,7 @@ body {
 
 .product-card-image-wrap {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   container-type: inline-size;
@@ -1125,7 +1172,7 @@ body {
 .product-card-image {
   width: 100%;
   height: 100%;
-  background: linear-gradient(145deg, var(--color-primary-surface), var(--color-primary-light));
+  background: var(--color-card-image-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1156,8 +1203,8 @@ body {
   height: 24px;
   max-width: calc(100% - 24px);
   padding: 0 10px;
-  background: rgba(14, 92, 102, 0.82);
-  color: #FFFFFF;
+  background: var(--color-age-baby);
+  color: var(--color-ink);
   font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: .06em;
@@ -1215,6 +1262,7 @@ body {
 
 .product-card-badge--stock {
   background: rgba(26, 26, 46, 0.72);
+  color: #FFFFFF;
 }
 
 .product-card-body {
@@ -1226,16 +1274,17 @@ body {
 }
 
 .product-card-category {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: .06em;
 }
 
 .product-card-name {
   font-weight: 600;
   color: var(--color-text);
-  font-size: var(--text-lg);
+  font-size: 15px;
   margin-top: 2px;
   line-height: 1.3;
   display: -webkit-box;
@@ -1270,9 +1319,9 @@ body {
 }
 
 .product-card-price {
-  font-weight: 700;
+  font-weight: 800;
   color: var(--color-primary-dark);
-  font-size: var(--text-2xl);
+  font-size: 19px;
 }
 
 .product-card-price-row {
@@ -1284,8 +1333,8 @@ body {
 }
 
 .product-card-installment {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  font-size: 13px;
+  color: var(--color-text-secondary);
   margin-top: 2px;
 }
 
