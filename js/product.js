@@ -529,10 +529,7 @@ function wireProductInteractions(product) {
     selectedVariant = null;
     skuEl.hidden = true;
     skuEl.innerHTML = '';
-    priceEl.textContent = 'Selecione um tamanho';
-    priceEl.classList.add('is-placeholder');
-    installmentEl.hidden = true;
-    installmentEl.textContent = '';
+    renderPriceSummary();
     chipsContainer.querySelectorAll('.variant-chip').forEach((chip) => {
       chip.classList.remove('is-selected');
     });
@@ -553,6 +550,24 @@ function wireProductInteractions(product) {
       !String(variant.color || '').trim()
       || normalizeVariantValue(variant.color) === normalizedColor
     ));
+  }
+
+  function renderPriceSummary() {
+    const summary = getVariantPriceSummary(visibleVariants());
+    if (summary.type === 'none') {
+      priceEl.textContent = 'Selecione um tamanho';
+      priceEl.classList.add('is-placeholder');
+      installmentEl.hidden = true;
+      installmentEl.textContent = '';
+      return;
+    }
+
+    priceEl.textContent = summary.type === 'single'
+      ? formatPrice(summary.price)
+      : `${formatPrice(summary.min)} – ${formatPrice(summary.max)}`;
+    priceEl.classList.remove('is-placeholder');
+    installmentEl.hidden = false;
+    installmentEl.textContent = 'ou em até 6x no cartão';
   }
 
   function renderSizeChips() {
@@ -579,6 +594,8 @@ function wireProductInteractions(product) {
       });
     });
   }
+
+  renderPriceSummary();
 
   function selectVariant(variant) {
     if (!variant || Number(variant.stock) <= 0) {

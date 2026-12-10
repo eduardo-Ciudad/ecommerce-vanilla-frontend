@@ -1,5 +1,5 @@
 const HOME_PRODUCT_PREVIEW_COUNT = 8;
-const HERO_SLIDE_INTERVAL = 4000;
+const HERO_SLIDE_INTERVAL = 6000;
 const HERO_INTRO_DURATION = 900;
 const HOME_EDITORIAL_BLING_PRODUCT_IDS = [
   16686012341,
@@ -11,6 +11,14 @@ const HOME_BESTSELLERS_BLING_CATEGORY_ID = 14290233;
 function removeCouponSlide() {
   document.querySelector('[data-hero-coupon-slide]')?.remove();
   document.querySelector('[data-hero-coupon-dot]')?.remove();
+  document.querySelectorAll('[data-hero-dot]').forEach((dot, index) => {
+    dot.setAttribute('aria-label', `Ir para o slide ${index + 1}`);
+  });
+}
+
+function removeShippingSlide() {
+  document.querySelector('[data-hero-shipping-slide]')?.remove();
+  document.querySelector('[data-hero-shipping-dot]')?.remove();
   document.querySelectorAll('[data-hero-dot]').forEach((dot, index) => {
     dot.setAttribute('aria-label', `Ir para o slide ${index + 1}`);
   });
@@ -62,6 +70,28 @@ async function prepareCouponSlide(state) {
   }
 }
 
+async function prepareShippingSlide(state) {
+  const slide = document.querySelector('[data-hero-shipping-slide]');
+  if (!slide) return;
+
+  try {
+    const rule = await getFreeShippingRule();
+    if (state.cancelled) return;
+    if (!rule || !Number.isFinite(rule.threshold)) {
+      removeShippingSlide();
+      return;
+    }
+
+    slide.querySelector('[data-shipping-threshold]').textContent = Number(rule.threshold).toLocaleString('pt-BR', {
+      minimumFractionDigits: Number.isInteger(rule.threshold) ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+  } catch (error) {
+    if (state.cancelled) return;
+    removeShippingSlide();
+  }
+}
+
 function initHeroCarousel() {
   const hero = document.querySelector('.hero');
   if (!hero) return;
@@ -69,12 +99,39 @@ function initHeroCarousel() {
   const slides = Array.from(hero.querySelectorAll('[data-hero-slide]'));
   const dots = Array.from(hero.querySelectorAll('[data-hero-dot]'));
   const arrows = Array.from(hero.querySelectorAll('[data-hero-direction]'));
-  const track = hero.querySelector('.hero-slides');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let activeIndex = 0;
   let timerId = null;
   let isPointerOverHero = false;
+  let isFocusWithinHero = false;
+  let isManuallyPaused = false;
   let isIntroComplete = false;
+  const pauseButton = hero.querySelector('[data-hero-pause]');
+
+  function isAutoplayPaused() {
+    return isPointerOverHero || isFocusWithinHero || isManuallyPaused;
+  }
+
+  function syncPauseState() {
+    hero.classList.toggle('is-autoplay-paused', isAutoplayPaused());
+    if (isAutoplayPaused()) {
+      stopTimer();
+    } else {
+      startTimer();
+    }
+  }
+
+  function updatePauseButton() {
+    if (!pauseButton) return;
+    const isPaused = isManuallyPaused;
+    pauseButton.setAttribute('aria-pressed', String(isPaused));
+    pauseButton.setAttribute('aria-label', isPaused ? 'Retomar destaques' : 'Pausar destaques');
+    const icon = pauseButton.querySelector('[data-hero-pause-icon]');
+    if (!icon) return;
+    icon.innerHTML = isPaused
+      ? '<path d="m8 5 10 7-10 7V5Z"></path>'
+      : '<path d="M8 5v14M16 5v14"></path>';
+  }
 
   function restartDotProgress() {
     dots.forEach((dot) => dot.classList.remove('is-progressing'));
@@ -92,7 +149,7 @@ function initHeroCarousel() {
 
   function startTimer(restartProgress = true) {
     stopTimer();
-    if (reducedMotion.matches || isPointerOverHero || !isIntroComplete) return;
+    if (reducedMotion.matches || isAutoplayPaused() || !isIntroComplete) return;
     if (restartProgress) restartDotProgress();
 
     timerId = window.setInterval(() => {
@@ -102,8 +159,6 @@ function initHeroCarousel() {
 
   function goToSlide(index, restartTimer = false) {
     activeIndex = (index + slides.length) % slides.length;
-    track.style.transform = `translateX(-${activeIndex * 100}%)`;
-
     slides.forEach((slide, slideIndex) => {
       const isActive = slideIndex === activeIndex;
       slide.classList.toggle('is-active', isActive);
@@ -138,14 +193,29 @@ function initHeroCarousel() {
 
   hero.addEventListener('mouseenter', () => {
     isPointerOverHero = true;
-    hero.classList.add('is-autoplay-paused');
-    stopTimer();
+    syncPauseState();
   });
 
   hero.addEventListener('mouseleave', () => {
     isPointerOverHero = false;
-    hero.classList.remove('is-autoplay-paused');
-    startTimer();
+    syncPauseState();
+  });
+
+  hero.addEventListener('focusin', () => {
+    isFocusWithinHero = true;
+    syncPauseState();
+  });
+
+  hero.addEventListener('focusout', (event) => {
+    if (hero.contains(event.relatedTarget)) return;
+    isFocusWithinHero = false;
+    syncPauseState();
+  });
+
+  pauseButton?.addEventListener('click', () => {
+    isManuallyPaused = !isManuallyPaused;
+    updatePauseButton();
+    syncPauseState();
   });
 
   reducedMotion.addEventListener('change', () => {
@@ -154,8 +224,9 @@ function initHeroCarousel() {
       dots.forEach((dot) => dot.classList.remove('is-progressing'));
       return;
     }
-    startTimer();
+    syncPauseState();
   });
+  updatePauseButton();
   goToSlide(0);
   if (reducedMotion.matches) {
     document.documentElement.classList.remove('js-hero-intro');
@@ -167,14 +238,6 @@ function initHeroCarousel() {
       startTimer();
     }, HERO_INTRO_DURATION);
   }
-}
-
-function normalizeText(value) {
-  return (value || '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim()
-    .toLowerCase();
 }
 
 let categoriesPromise = null;
@@ -195,12 +258,9 @@ async function renderVaralLinks() {
   try {
     const categories = await loadCategories();
     links.forEach((link) => {
-      const target = normalizeText(link.dataset.varalLink);
-      const segment = categories.find(
-        (category) => !category.parentId && normalizeText(category.name) === target,
-      );
-      if (segment) {
-        link.href = `shop.html?category=${segment.id}`;
+      const categoryId = getRootCategoryId(categories, link.dataset.varalLink);
+      if (categoryId) {
+        link.href = `shop.html?category=${encodeURIComponent(categoryId)}`;
       }
     });
   } catch (error) {
@@ -281,6 +341,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.clearTimeout(timeoutId);
   initHeroCarousel();
   renderVaralLinks();
+  renderNewArrivals();
   renderBestSellers();
   renderChristmasEditorial();
 });

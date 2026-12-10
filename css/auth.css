@@ -408,7 +408,7 @@
 }
 
 .auth-back-link:hover {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 body.page-auth-split .site-footer {

@@ -858,6 +858,7 @@ function buildProductCard(product, rootPath = '') {
   const price = lowestVariantPrice(product);
   const priceLabel = price === null ? 'Indisponível' : formatPrice(price);
   const installmentLabel = price !== null ? 'em até 6x no cartão' : '';
+  const productBrand = getProductBrand(product);
   const imageContent = product.imageUrl
     ? `<img class="product-card-image-primary" src="${escapeAttr(product.imageUrl)}" alt="${escapeAttr(product.name)}" loading="lazy" decoding="async" />`
     : productImagePlaceholder();
@@ -879,7 +880,7 @@ function buildProductCard(product, rootPath = '') {
         ${productCardQuickAddMarkup(product, productUrl)}
       </div>
       <div class="product-card-body">
-        <span class="product-card-category">${escapeHtml(product.categoryName || '')}</span>
+        <span class="product-card-category">${escapeHtml(productBrand || product.categoryName || '')}</span>
         <a href="${productUrl}">
           <h3 class="product-card-name">${escapeHtml(product.name)}</h3>
         </a>

@@ -200,7 +200,7 @@
 
 .shop-category-group-arrow {
   flex: 0 0 auto;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   transition: transform 180ms ease;
 }
 

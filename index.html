@@ -68,10 +68,45 @@
   <div id="header-root"></div>
 
   <main>
+    <h1 class="visually-hidden">GabiKids: moda infantil multimarcas do RN aos 18 anos</h1>
     <!-- HERO -->
     <section class="hero" aria-roledescription="carrossel" aria-label="Destaques">
       <div class="hero-slides">
-        <article class="hero-slide hero-slide--natal is-active" data-hero-slide aria-hidden="false">
+        <article
+          class="hero-slide hero-slide--promo hero-slide--cupom is-active"
+          data-hero-slide
+          data-hero-coupon-slide
+          aria-hidden="false"
+        >
+          <img
+            class="hero-slide-image"
+            src="img/hero/hero-cupom.jpg"
+            alt="Menina abrindo um presente"
+          />
+          <div class="hero-promo-panel">
+            <div class="hero-promo-content">
+              <h2 class="hero-promo-title">Sua primeira<br />compra vale mais</h2>
+              <div class="hero-promo-off" aria-label="Desconto de 10 por cento">
+                <strong data-coupon-percent>10</strong>
+                <span>%<br />OFF</span>
+              </div>
+              <p class="hero-promo-subtitle">no seu primeiro pedido</p>
+              <p class="hero-promo-code-label">
+                Use o código
+                <strong class="hero-promo-code" data-coupon-code>BEMVINDO10</strong>
+              </p>
+              <a class="hero-promo-action" data-coupon-action href="auth.html?tab=register">
+                Criar minha conta
+              </a>
+              <small class="hero-promo-note">Válido só na primeira compra, 1 uso por cliente.</small>
+            </div>
+            <div class="hero-promo-stripe" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="hero-slide hero-slide--natal" data-hero-slide aria-hidden="true">
           <img
             class="hero-slide-image"
             src="img/hero/hero-natal.png"
@@ -86,7 +121,7 @@
                 </svg>
                 Coleção de Natal
               </span>
-              <h1 class="hero-title">Natal é feito de pequenos detalhes</h1>
+              <h2 class="hero-title">Natal é feito de pequenos detalhes</h2>
               <p class="hero-subtitle">Do look da ceia ao laço do presente, tudo para vestir os pequenos com carinho, do RN aos 18 anos.</p>
               <div class="hero-actions">
                 <a class="btn hero-natal-btn hero-natal-btn--primary" href="shop.html?q=natal">
@@ -101,87 +136,26 @@
           </div>
         </article>
 
-        <article
-          class="hero-slide hero-slide--cupom"
-          data-hero-slide
-          data-hero-coupon-slide
-          aria-hidden="true"
-        >
+        <article class="hero-slide hero-slide--promo hero-slide--frete" data-hero-slide data-hero-shipping-slide aria-hidden="true">
           <img
             class="hero-slide-image"
-            src="img/hero/hero-cupom.jpg"
-            alt="Menina abrindo um presente"
+            src="img/hero/hero-frete.jpg"
+            alt="Criança recebendo uma entrega de roupas"
           />
-          <div class="hero-coupon-panel">
-            <div class="hero-coupon-content">
-              <h2 class="hero-coupon-title">Sua primeira<br />compra vale mais</h2>
-              <div class="hero-coupon-off" aria-label="Desconto de 10 por cento">
-                <strong data-coupon-percent>10</strong>
-                <span>%<br />OFF</span>
+          <div class="hero-promo-panel">
+            <div class="hero-promo-content">
+              <h2 class="hero-promo-title">Frete grátis<br />para todo o Brasil</h2>
+              <div class="hero-promo-off" aria-label="Frete grátis em compras a partir do valor indicado">
+                <span class="hero-promo-currency">R$</span>
+                <strong data-shipping-threshold>199</strong>
               </div>
-              <p class="hero-coupon-subtitle">no seu primeiro pedido</p>
-              <p class="hero-coupon-code-label">
-                Use o código
-                <strong class="hero-coupon-code" data-coupon-code>BEMVINDO10</strong>
-              </p>
-              <a class="hero-coupon-action" data-coupon-action href="auth.html?tab=register">
-                Criar minha conta
-              </a>
-              <small class="hero-coupon-note">Válido só na primeira compra, 1 uso por cliente.</small>
+              <p class="hero-promo-subtitle">em compras a partir desse valor</p>
+              <p class="hero-promo-code-label">PAC e SEDEX, direto na sua casa</p>
+              <a class="hero-promo-action" href="shop.html">Ver produtos</a>
+              <small class="hero-promo-note">Valor considerado após descontos de cupom.</small>
             </div>
-            <div class="hero-coupon-stripe" aria-hidden="true">
+            <div class="hero-promo-stripe" aria-hidden="true">
               <span></span><span></span><span></span><span></span><span></span>
-            </div>
-          </div>
-        </article>
-
-        <article class="hero-slide hero-slide--brincar" data-hero-slide aria-hidden="true">
-          <img
-            class="hero-slide-image"
-            src="img/hero/hero1.jpg"
-            alt="Criança brincando com bolhas de sabão usando roupas confortáveis"
-          />
-          <div class="hero-inner">
-            <div class="hero-content">
-              <h2 class="hero-title">Brincar é o melhor programa</h2>
-              <p class="hero-subtitle">Peças confortáveis que acompanham cada corrida, pulo e descoberta dos pequenos.</p>
-              <div class="hero-actions">
-                <a class="btn btn-primary" href="shop.html">Ver novidades</a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="hero-slide hero-slide--explorar" data-hero-slide aria-hidden="true">
-          <img
-            class="hero-slide-image"
-            src="img/hero/hero2.jpg"
-            alt="Look infantil leve e colorido para dias de passeio"
-          />
-          <div class="hero-inner">
-            <div class="hero-content">
-              <h2 class="hero-title">Liberdade para explorar</h2>
-              <p class="hero-subtitle">Roupas leves e coloridas para os dias de passeio, do RN aos 18 anos.</p>
-              <div class="hero-actions">
-                <a class="btn btn-primary" href="shop.html">Ver novidades</a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="hero-slide hero-slide--conjuntos" data-hero-slide aria-hidden="true">
-          <img
-            class="hero-slide-image"
-            src="img/hero/hero3.png"
-            alt="Conjunto infantil colorido"
-          />
-          <div class="hero-inner">
-            <div class="hero-content">
-              <h2 class="hero-title">Conjuntos que combinam com tudo</h2>
-              <p class="hero-subtitle">Looks prontos e práticos para o dia a dia, com as marcas que você já conhece.</p>
-              <div class="hero-actions">
-                <a class="btn btn-primary" href="shop.html">Ver conjuntos →</a>
-              </div>
             </div>
           </div>
         </article>
@@ -209,124 +183,112 @@
       </button>
 
       <div class="hero-dots" aria-label="Selecionar destaque">
-        <button class="hero-dot is-active" type="button" data-hero-dot aria-label="Ir para o slide 1" aria-current="true"></button>
         <button
-          class="hero-dot"
+          class="hero-dot is-active"
           type="button"
           data-hero-dot
           data-hero-coupon-dot
-          aria-label="Ir para o slide 2"
-          aria-current="false"
+          aria-label="Ir para o slide 1"
+          aria-current="true"
         ></button>
-        <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 3" aria-current="false"></button>
-        <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 4" aria-current="false"></button>
-        <button
-          class="hero-dot"
-          type="button"
-          data-hero-dot
-          aria-label="Ir para o slide 5"
-          aria-current="false"
-        ></button>
+        <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 2" aria-current="false"></button>
+        <button class="hero-dot" type="button" data-hero-dot data-hero-shipping-dot aria-label="Ir para o slide 3" aria-current="false"></button>
+        <button class="hero-pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pausar destaques">
+          <svg data-hero-pause-icon width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M8 5v14M16 5v14"></path>
+          </svg>
+        </button>
       </div>
     </section>
 
-    <!-- TRUST BADGES -->
-    <section class="trust-badges">
-      <div class="trust-badges-grid">
-        <div class="trust-badge trust-badge--turquoise">
-          <span class="trust-badge-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h3.6l3.4 3.4V16h-7z"/><circle cx="7" cy="18.5" r="1.6"/><circle cx="17.5" cy="18.5" r="1.6"/></svg></span>
-          <div><div class="trust-badge-title">Envio para todo o Brasil</div><div class="trust-badge-subtitle">Pelos Correios (PAC e SEDEX)</div></div>
-        </div>
-        <div class="trust-badge trust-badge--orange">
-          <span class="trust-badge-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M6 14.5h4"/></svg></span>
-          <div><div class="trust-badge-title">Parcele em até 6x</div><div class="trust-badge-subtitle">No cartão ou à vista no Pix</div></div>
-        </div>
-        <div class="trust-badge trust-badge--turquoise">
-          <span class="trust-badge-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s7.5-3.7 7.5-10.2V5.2L12 2.5 4.5 5.2v6.1C4.5 17.8 12 21.5 12 21.5z"/><path d="M9 11.7l2.2 2.2 4-4.2"/></svg></span>
-          <div><div class="trust-badge-title">Compra segura</div><div class="trust-badge-subtitle">Site com certificado SSL</div></div>
-        </div>
-        <div class="trust-badge trust-badge--orange">
-          <span class="trust-badge-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5l3.5 3.5-3.5 3.5M3.5 11V9a3 3 0 013-3h14M7 21.5L3.5 18 7 14.5M20.5 13v2a3 3 0 01-3 3h-14"/></svg></span>
-          <div><div class="trust-badge-title">Troca fácil</div><div class="trust-badge-subtitle">Troca em até 30 dias</div></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- COMPRE POR TAMANHO -->
-    <section class="home-section home-section--white size-shopping" aria-labelledby="size-shopping-title">
+    <!-- COMPRE POR IDADE -->
+    <section class="home-section home-section--white age-shop" aria-labelledby="age-shop-title">
       <div class="home-section-inner">
-        <h2 class="section-heading" id="size-shopping-title">Compre por tamanho</h2>
-        <div class="size-shopping-options" aria-label="Faixas de tamanho">
-          <a class="size-pill" href="shop.html?sizeRange=rn-12-meses">RN - 12 meses</a>
-          <a class="size-pill" href="shop.html?sizeRange=01-03-anos">01 - 03 anos</a>
-          <a class="size-pill" href="shop.html?sizeRange=04-10-anos">04 - 10 anos</a>
-          <a class="size-pill" href="shop.html?sizeRange=10-18-anos">10 - 18 anos</a>
+        <div class="age-shop-heading">
+          <h2 class="section-heading" id="age-shop-title">Compre por idade</h2>
+          <p class="age-shop-subtitle">Uma peça de cada fase, do primeiro body ao estilo teen</p>
+        </div>
+        <div class="age-shop-grid" aria-label="Faixas de idade">
+          <a class="age-shop-card age-shop-card--baby" href="shop.html?sizeRange=rn-12-meses">
+            <span class="age-shop-card-media"><img class="age-shop-card-image" src="img/rn-12-meses.jpg" alt="Roupa de bebê RN a 12 meses" loading="lazy" width="800" height="1000" /></span>
+            <span class="age-shop-card-content"><strong>RN a 12 meses</strong><span>Bodies, macacões e kits →</span></span>
+          </a>
+          <a class="age-shop-card age-shop-card--toddler" href="shop.html?sizeRange=01-03-anos">
+            <span class="age-shop-card-media"><img class="age-shop-card-image" src="img/1-3-anos.png" alt="Roupa infantil de 1 a 3 anos" loading="lazy" width="800" height="1000" /></span>
+            <span class="age-shop-card-content"><strong>1 a 3 anos</strong><span>Conjuntos e pijamas →</span></span>
+          </a>
+          <a class="age-shop-card age-shop-card--kid" href="shop.html?sizeRange=04-10-anos">
+            <span class="age-shop-card-media"><img class="age-shop-card-image" src="img/4-10-anos.png" alt="Roupa infantil de 4 a 10 anos" loading="lazy" width="800" height="1000" /></span>
+            <span class="age-shop-card-content"><strong>4 a 10 anos</strong><span>Para brincar e passear →</span></span>
+          </a>
+          <a class="age-shop-card age-shop-card--teen" href="shop.html?sizeRange=10-18-anos">
+            <span class="age-shop-card-media"><img class="age-shop-card-image" src="img/12-18-anos.png" alt="Roupa juvenil de 12 a 18 anos" loading="lazy" width="800" height="1000" /></span>
+            <span class="age-shop-card-content"><strong>12 a 18 anos</strong><span>Estilo deles →</span></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- BEBÊ / MENINAS / MENINOS -->
+    <section class="home-section home-section--white age-audience" aria-label="Moda por público">
+      <div class="home-section-inner">
+        <div class="age-audience-grid">
+          <a class="age-audience-card" href="shop.html?sizeRange=rn-12-meses">
+            <span class="age-audience-media"><img class="age-audience-image" src="img/varal-bebe.png" alt="Moda para bebês" loading="lazy" /></span>
+            <span class="age-audience-name">Bebê</span>
+            <span class="age-audience-link">RN a 12 meses →</span>
+          </a>
+          <a class="age-audience-card" href="shop.html" data-varal-link="Meninas">
+            <span class="age-audience-media"><img class="age-audience-image" src="img/varal-meninas.png" alt="Moda para meninas" loading="lazy" /></span>
+            <span class="age-audience-name">Meninas</span>
+            <span class="age-audience-link">1 a 18 anos →</span>
+          </a>
+          <a class="age-audience-card" href="shop.html" data-varal-link="Meninos">
+            <span class="age-audience-media"><img class="age-audience-image" src="img/varal-meninos.png" alt="Moda para meninos" loading="lazy" /></span>
+            <span class="age-audience-name">Meninos</span>
+            <span class="age-audience-link">1 a 18 anos →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHEGOU AGORA -->
+    <section class="home-section home-section--white new-arrivals" aria-labelledby="new-arrivals-title">
+      <div class="home-section-inner">
+        <div class="section-header-row">
+          <h2 class="section-heading" id="new-arrivals-title">Chegou agora</h2>
+          <a class="section-link" href="shop.html">Ver todas as novidades →</a>
+        </div>
+        <div class="product-grid stagger-fade" data-new-products-grid>
+          <div class="skeleton product-card-skeleton"></div>
+          <div class="skeleton product-card-skeleton"></div>
+          <div class="skeleton product-card-skeleton"></div>
+          <div class="skeleton product-card-skeleton"></div>
         </div>
       </div>
     </section>
 
     <!-- CATEGORIAS CURADAS -->
-    <section class="home-section home-section--white curated-categories" aria-label="Categorias curadas">
+    <section class="home-section home-section--white curated-categories" aria-labelledby="curated-categories-title">
       <div class="home-section-inner">
-        <div class="photo-card-grid stagger-fade">
-          <a class="photo-card photo-card--sm fade-in" href="shop.html?blingCategory=14326134">
-            <img class="photo-card-img" src="img/vestido.jpeg" alt="Vestido infantil" loading="lazy" />
-            <span class="photo-card-overlay" aria-hidden="true"></span>
-            <span class="photo-card-caption"><span class="photo-card-name">Vestidos</span><span class="photo-card-link">conferir &gt;</span></span>
+        <h2 class="section-heading" id="curated-categories-title">O que você procura?</h2>
+        <div class="curated-category-grid stagger-fade">
+          <a class="curated-category-card fade-in" href="shop.html?blingCategory=14326134">
+            <span class="curated-category-media"><img class="curated-category-image" src="img/vestido.jpeg" alt="Vestido infantil" loading="lazy" /></span>
+            <span class="curated-category-name">Vestidos</span>
           </a>
-          <a class="photo-card photo-card--sm fade-in" href="shop.html?blingCategory=14290241">
-            <img class="photo-card-img" src="img/pijama-menino.jpeg" alt="Pijama infantil" loading="lazy" />
-            <span class="photo-card-overlay" aria-hidden="true"></span>
-            <span class="photo-card-caption"><span class="photo-card-name">Pijamas</span><span class="photo-card-link">conferir &gt;</span></span>
+          <a class="curated-category-card fade-in" href="shop.html?blingCategory=14290241">
+            <span class="curated-category-media"><img class="curated-category-image" src="img/pijama-menino.jpeg" alt="Pijama infantil" loading="lazy" /></span>
+            <span class="curated-category-name">Pijamas</span>
           </a>
-          <a class="photo-card photo-card--sm fade-in" href="shop.html?blingCategory=14290246">
-            <img class="photo-card-img" src="img/bermuda-menina.jpeg" alt="Bermuda infantil" loading="lazy" />
-            <span class="photo-card-overlay" aria-hidden="true"></span>
-            <span class="photo-card-caption"><span class="photo-card-name">Bermudas</span><span class="photo-card-link">conferir &gt;</span></span>
+          <a class="curated-category-card fade-in" href="shop.html?blingCategory=14290246">
+            <span class="curated-category-media"><img class="curated-category-image" src="img/bermuda-menina.jpeg" alt="Bermuda infantil" loading="lazy" /></span>
+            <span class="curated-category-name">Bermudas</span>
           </a>
-          <a class="photo-card photo-card--sm fade-in" href="shop.html?blingCategory=14326133">
-            <img class="photo-card-img" src="img/conjunto-meninas.jpeg" alt="Conjunto infantil" loading="lazy" />
-            <span class="photo-card-overlay" aria-hidden="true"></span>
-            <span class="photo-card-caption"><span class="photo-card-name">Conjuntos</span><span class="photo-card-link">conferir &gt;</span></span>
+          <a class="curated-category-card fade-in" href="shop.html?blingCategory=14326133">
+            <span class="curated-category-media"><img class="curated-category-image" src="img/conjunto-meninas.jpeg" alt="Conjunto infantil" loading="lazy" /></span>
+            <span class="curated-category-name">Conjuntos</span>
           </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- VARAL MENINAS / MENINOS -->
-    <section class="varal">
-      <div class="varal-grid">
-        <a class="photo-card photo-card--lg" href="shop.html" data-varal-link="Meninas">
-          <img class="photo-card-img" src="img/varal-meninas.png" alt="Moda para meninas" />
-          <span class="photo-card-overlay" aria-hidden="true"></span>
-          <span class="photo-card-caption">
-            <span class="photo-card-name">Meninas</span>
-            <span class="photo-card-link">conferir ›</span>
-          </span>
-        </a>
-        <a class="photo-card photo-card--lg" href="shop.html" data-varal-link="Meninos">
-          <img class="photo-card-img" src="img/varal-meninos.png" alt="Moda para meninos" />
-          <span class="photo-card-overlay" aria-hidden="true"></span>
-          <span class="photo-card-caption">
-            <span class="photo-card-name">Meninos</span>
-            <span class="photo-card-link">conferir ›</span>
-          </span>
-        </a>
-      </div>
-    </section>
-
-    <!-- MAIS VENDIDOS -->
-    <section class="home-section home-section--sand">
-      <div class="home-section-inner">
-        <div class="section-header-row">
-          <h2 class="section-heading">Mais vendidos</h2>
-          <a class="section-link" href="shop.html">Ver todos →</a>
-        </div>
-        <div class="product-grid stagger-fade" data-product-grid>
-          <div class="skeleton product-card-skeleton"></div>
-          <div class="skeleton product-card-skeleton"></div>
-          <div class="skeleton product-card-skeleton"></div>
-          <div class="skeleton product-card-skeleton"></div>
         </div>
       </div>
     </section>
@@ -345,10 +307,58 @@
       </div>
     </section>
 
-    <!-- MARCAS QUE TRABALHAMOS -->
-    <section class="home-section home-section--white brands-section">
+    <!-- PRESENTES QUE CABEM NO BOLSO -->
+    <section class="home-section home-section--sand gift-price-section" aria-labelledby="gift-price-title">
       <div class="home-section-inner">
-        <h2 class="section-heading brands-heading">Marcas que trabalhamos</h2>
+        <div class="gift-price-heading">
+          <h2 class="section-heading" id="gift-price-title">Presentes que cabem no bolso</h2>
+          <p class="gift-price-subtitle">Escolha o valor e veja só o que cabe nele.</p>
+        </div>
+        <div class="gift-price-grid">
+          <a class="gift-price-card gift-price-card--baby" href="shop.html?maxPrice=49">
+            <span>Presentes até</span>
+            <strong>R$ 49</strong>
+            <span>Ver peças <span class="gift-price-arrow" aria-hidden="true">→</span></span>
+          </a>
+          <a class="gift-price-card gift-price-card--toddler" href="shop.html?maxPrice=79">
+            <span>Presentes até</span>
+            <strong>R$ 79</strong>
+            <span>Ver peças <span class="gift-price-arrow" aria-hidden="true">→</span></span>
+          </a>
+          <a class="gift-price-card gift-price-card--kid" href="shop.html?maxPrice=99">
+            <span>Presentes até</span>
+            <strong>R$ 99</strong>
+            <span>Ver peças <span class="gift-price-arrow" aria-hidden="true">→</span></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIS VENDIDOS -->
+    <section class="home-section home-section--sand">
+      <div class="home-section-inner">
+        <div class="section-header-row">
+          <h2 class="section-heading">Mais vendidos</h2>
+          <a class="section-link" data-best-sellers-link href="shop.html">Ver todos →</a>
+        </div>
+        <div class="best-seller-tabs" role="tablist" aria-label="Mais vendidos por público">
+          <button class="best-seller-tab" id="best-seller-tab-meninas" type="button" role="tab" data-best-seller-tab data-tab-key="meninas" aria-selected="true" aria-controls="best-seller-panel" tabindex="0">Meninas</button>
+          <button class="best-seller-tab" id="best-seller-tab-meninos" type="button" role="tab" data-best-seller-tab data-tab-key="meninos" aria-selected="false" aria-controls="best-seller-panel" tabindex="-1">Meninos</button>
+          <button class="best-seller-tab" id="best-seller-tab-bebe" type="button" role="tab" data-best-seller-tab data-tab-key="bebe" aria-selected="false" aria-controls="best-seller-panel" tabindex="-1">Bebê</button>
+        </div>
+        <div class="product-grid stagger-fade" id="best-seller-panel" data-best-sellers-grid role="tabpanel" aria-labelledby="best-seller-tab-meninas">
+          <div class="skeleton product-card-skeleton"></div>
+          <div class="skeleton product-card-skeleton"></div>
+          <div class="skeleton product-card-skeleton"></div>
+          <div class="skeleton product-card-skeleton"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MARCAS QUE TRABALHAMOS -->
+    <section id="marcas" class="home-section home-section--white brands-section">
+      <div class="home-section-inner">
+        <h2 class="section-heading brands-heading">Marcas que a gente ama</h2>
         <div class="brands-list">
           <a class="brand-card" href="shop.html?brand=elian">
             <span class="brand-card-image">
@@ -390,14 +400,20 @@
       </div>
     </section>
 
-    <!-- FALE COM A GENTE -->
-    <section class="home-section contact-strip">
-      <div class="contact-strip-inner">
-        <h2 class="contact-strip-title">Ficou com alguma dúvida?</h2>
-        <p class="contact-strip-subtitle">Atendimento de segunda a sexta, das 9h às 18h.</p>
-        <div class="contact-strip-actions">
-          <a class="btn btn-primary btn-storefront" href="https://wa.me/5517996247172" target="_blank" rel="noopener">Chamar no WhatsApp</a>
-          <a class="btn btn-secondary btn-storefront" href="https://www.instagram.com/gabi.kidstore/" target="_blank" rel="noopener">Siga no Instagram</a>
+    <!-- ATENDIMENTO -->
+    <section class="service-strip" aria-label="Atendimento e segurança">
+      <div class="service-strip-inner">
+        <a class="service-item" href="https://wa.me/5517996247172" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20l1-5.5a8.5 8.5 0 1 1 16.5-3Z"></path><path d="M8.5 8.5c.3-.6.7-.6 1.1-.5l.8 1.8c.1.3.1.5-.1.8l-.5.5c.7 1.2 1.7 2.2 2.9 2.9l.5-.5c.3-.2.5-.2.8-.1l1.8.8c.4.2.4.8-.5 1.1-1 .4-2.8-.3-4.3-1.8s-2.2-3.3-1.8-4.3Z"></path></svg>
+          <span><strong>Dúvida no tamanho?</strong><span>Fale no WhatsApp, seg a sex, 9h às 18h</span></span>
+        </a>
+        <div class="service-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.5 20.5 6 17 9.5"></path><path d="M3.5 11V9a3 3 0 0 1 3-3h14"></path><path d="m7 21.5-3.5-3.5L7 14.5"></path><path d="M20.5 13v2a3 3 0 0 1-3 3h-14"></path></svg>
+          <span><strong>Troca fácil em 30 dias</strong><span>Não serviu? A gente troca</span></span>
+        </div>
+        <div class="service-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s7.5-3.7 7.5-10.2V5.2L12 2.5 4.5 5.2v6.1c0 6.5 7.5 10.2 7.5 10.2Z"></path><path d="m9 11.7 2.2 2.2 4-4.2"></path></svg>
+          <span><strong>Compra segura</strong><span>Pix e cartão em até 6x</span></span>
         </div>
       </div>
     </section>
@@ -447,6 +463,7 @@
   <script src="js/motionRules.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/guestCart.js"></script>
+  <script src="js/productRules.js"></script>
   <script src="js/api.js"></script>
   <script src="js/toast.js"></script>
   <script src="js/modal.js"></script>
@@ -458,4 +475,3 @@
   <script src="js/cookieconsert.js"></script>
 </body>
 </html>
-

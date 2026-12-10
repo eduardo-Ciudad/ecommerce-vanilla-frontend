@@ -8,7 +8,13 @@
   --color-primary-bg: #FAF6EF;
   --color-primary-surface: #E8F7F8;
   --color-primary-dark: #0E5C66;
-  --color-primary-text: #1B93A1;
+  --color-primary-text: #127480;
+  --color-ink: #1E2433;
+  --color-age-baby: #FFC421;
+  --color-age-toddler: #F5851F;
+  --color-age-kid: #A5CE3A;
+  --color-age-teen: #29BFCF;
+  --color-card-image-bg: #F4F1EC;
   --color-dark: #1A1A2E;
   --color-dark-alt: #2D2D4E;
 
@@ -23,7 +29,7 @@
   --color-white: #FFFFFF;
   --color-text: #1A1A2E;
   --color-text-secondary: #6B7280;
-  --color-text-muted: #9CA3AF;
+  --color-text-muted: #666D7A;
   --color-border: #E5E7EB;
   --color-border-light: #F3F4F6;
   --color-surface: #F5F5F7;
@@ -220,7 +226,7 @@ h1, h2, h3, h4, h5, h6 {
 .section-eyebrow {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   text-transform: uppercase;
   letter-spacing: 2.5px;
   margin-bottom: var(--space-xs);
@@ -256,7 +262,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .section-link:hover {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   border-bottom-color: var(--color-primary);
 }
 

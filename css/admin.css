@@ -53,7 +53,7 @@
 
 .admin-sidebar-logo .header-logo-text {
   font-size: var(--text-2xl);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .admin-sidebar-logo .header-logo-accent {
