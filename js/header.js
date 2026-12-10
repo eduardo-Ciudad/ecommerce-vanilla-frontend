@@ -1,4 +1,24 @@
 const HEADER_CATEGORY_PREVIEW_COUNT = 6;
+const HEADER_SIZE_LINKS = [
+  ['RN a 12 meses', 'rn-12-meses'],
+  ['1 a 3 anos', '01-03-anos'],
+  ['4 a 10 anos', '04-10-anos'],
+  ['12 a 18 anos', '10-18-anos'],
+];
+function buildHeaderDepartmentMarkup(department, className) {
+  return `
+    <a class="${className}" data-header-department-key="${escapeAttr(department.key)}" href="${escapeAttr(headerLink(department.href))}">
+      <span class="header-department-label">${escapeHtml(department.label)}</span>
+      <span class="header-department-sublabel">${escapeHtml(department.sublabel)}</span>
+    </a>
+  `;
+}
+
+function buildHeaderSizeLinks(className = 'header-menu-link') {
+  return HEADER_SIZE_LINKS.map(([label, sizeRange]) => (
+    `<a class="${className}" href="${escapeAttr(headerLink(`shop.html?sizeRange=${encodeURIComponent(sizeRange)}`))}">${escapeHtml(label)}</a>`
+  )).join('');
+}
 
 function materialSymbol(name, { filled = false } = {}) {
   return `<span class="ms${filled ? ' is-filled' : ''}" aria-hidden="true">${name}</span>`;
@@ -111,7 +131,7 @@ async function initFreeShippingMessages() {
   const topbarFull = document.querySelector('[data-free-shipping-topbar-full]');
   const topbarShort = document.querySelector('[data-free-shipping-topbar-short]');
   if (topbarFull) {
-    topbarFull.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)} · Troca fácil em 30 dias`;
+    topbarFull.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)} · Até 6x no cartão · Troca fácil em 30 dias`;
   }
   if (topbarShort) {
     topbarShort.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)}`;
@@ -188,7 +208,7 @@ function buildHeaderMarkup() {
 
   return `
     <div class="topbar">
-      <span class="topbar-full" data-free-shipping-topbar-full>Envio para todo o Brasil · Troca fácil em 30 dias</span>
+      <span class="topbar-full" data-free-shipping-topbar-full>Envio para todo o Brasil · Até 6x no cartão · Troca fácil em 30 dias</span>
       <span class="topbar-short" data-free-shipping-topbar-short>Troca fácil em 30 dias</span>
     </div>
     ${showVerificationWarning ? '<div class="topbar topbar--warning">Seu email ainda não foi verificado. <button type="button" data-resend-verification>Reenviar verificação</button></div>' : ''}
@@ -221,11 +241,17 @@ function buildHeaderMarkup() {
         <nav class="navbar-links">
           <a href="${headerLink('shop.html')}">Loja</a>
           <div class="categories-dropdown" data-categories-dropdown>
-            <button class="categories-dropdown-trigger" type="button" data-categories-trigger>
+            <button
+              class="categories-dropdown-trigger"
+              type="button"
+              data-categories-trigger
+              aria-expanded="false"
+              aria-controls="header-category-menu"
+            >
               Categorias
               ${ICONS.chevronDown}
             </button>
-            <div class="categories-dropdown-menu" data-category-list></div>
+            <div class="categories-dropdown-menu" id="header-category-menu" data-category-list></div>
           </div>
         </nav>
         <form class="header-search" data-search-form>
@@ -264,10 +290,16 @@ function buildHeaderMarkup() {
         data-mobile-menu
         aria-label="Navegação principal"
       >
-        <a class="header-mobile-menu-link" href="${headerLink('shop.html')}">Loja</a>
+        <div class="header-mobile-departments">
+          ${getHeaderDepartments([]).map((department) => buildHeaderDepartmentMarkup(department, 'header-mobile-department')).join('')}
+        </div>
+        <div class="header-mobile-sizes">
+          <span class="header-mobile-menu-title">Tamanhos</span>
+          <div class="header-mobile-size-list">${buildHeaderSizeLinks('header-mobile-menu-link')}</div>
+        </div>
         <div class="header-mobile-categories">
           <span class="header-mobile-menu-title">Categorias</span>
-          <div class="header-mobile-category-list" data-category-list></div>
+          <div class="header-mobile-category-list" data-mobile-category-list></div>
         </div>
       </nav>
     </header>
@@ -275,37 +307,64 @@ function buildHeaderMarkup() {
 }
 
 async function loadHeaderCategories() {
-  const lists = document.querySelectorAll('[data-category-list]');
+  const lists = document.querySelectorAll('[data-category-list], [data-mobile-category-list]');
   if (!lists.length) return;
   try {
     const categories = await apiGet('/categories');
-    const items = categories
+    const items = (Array.isArray(categories) ? categories : [])
       .slice(0, HEADER_CATEGORY_PREVIEW_COUNT)
-      .map((c) => `<a href="${headerLink('shop.html')}?category=${c.id}">${escapeHtml(c.name)}</a>`)
+      .map((category) => `<a href="${escapeAttr(headerLink(`shop.html?category=${encodeURIComponent(category.id)}`))}">${escapeHtml(category.name)}</a>`)
       .join('');
     const seeAllItem = categories.length > HEADER_CATEGORY_PREVIEW_COUNT
-      ? `<a class="categories-dropdown-see-all" href="${headerLink('shop.html')}">Ver todas as categorias</a>`
+      ? `<a class="categories-dropdown-see-all" href="${escapeAttr(headerLink('shop.html'))}">Ver todas as categorias</a>`
       : '';
     lists.forEach((list) => {
       list.innerHTML = items + seeAllItem;
     });
+    updateHeaderDepartmentLinks(categories);
   } catch (error) {
     logAppError('header.categories.load', error);
     lists.forEach((list) => {
       list.innerHTML = '';
     });
+    updateHeaderDepartmentLinks([]);
   }
+}
+
+function updateHeaderDepartmentLinks(categories) {
+  getHeaderDepartments(categories).forEach((department) => {
+    document.querySelectorAll(`[data-header-department-key="${department.key}"]`).forEach((link) => {
+      link.href = headerLink(department.href);
+    });
+  });
 }
 
 function wireCategoriesDropdown() {
   const dropdown = document.querySelector('[data-categories-dropdown]');
   if (!dropdown) return;
   const trigger = dropdown.querySelector('[data-categories-trigger]');
+  const menu = dropdown.querySelector('[data-category-list]');
+  const closeDropdown = ({ returnFocus = false } = {}) => {
+    dropdown.classList.remove('is-open');
+    trigger.setAttribute('aria-expanded', 'false');
+    if (returnFocus) trigger.focus();
+  };
   trigger.addEventListener('click', (event) => {
     event.stopPropagation();
-    dropdown.classList.toggle('is-open');
+    const isOpen = !dropdown.classList.contains('is-open');
+    dropdown.classList.toggle('is-open', isOpen);
+    trigger.setAttribute('aria-expanded', String(isOpen));
   });
-  document.addEventListener('click', () => dropdown.classList.remove('is-open'));
+  menu?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (event.target.closest('a')) closeDropdown();
+  });
+  document.addEventListener('click', () => closeDropdown());
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dropdown.classList.contains('is-open')) {
+      closeDropdown({ returnFocus: true });
+    }
+  });
 }
 
 function wireMobileMenu() {
