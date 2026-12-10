@@ -5,6 +5,7 @@ const {
   getProductMinPrice,
   parseMaxPrice,
   applyClientPriceFilterAndSort,
+  excludeShownProducts,
   getRootCategoryId,
   getBestSellerTabQuery,
   getHeaderDepartments,
@@ -152,4 +153,42 @@ test('ordena por menor, maior e mantém novidades', () => {
     ['a', 'b', 'c', 'none'],
   );
   assert.deepEqual(applyClientPriceFilterAndSort(null), []);
+});
+
+test('exclui produtos ja mostrados, completa ate o limite e mantem a ordem', () => {
+  const products = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((id) => ({ id }));
+  assert.deepEqual(
+    excludeShownProducts(products, new Set([2, 4]), { limit: 8, minVisible: 4 })
+      .map(({ id }) => id),
+    [1, 3, 5, 6, 7, 8, 9],
+  );
+});
+
+test('compara ids number e string e nao altera os arrays recebidos', () => {
+  const products = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }];
+  const shownIds = ['1', '2'];
+  const originalProducts = [...products];
+  const originalShownIds = [...shownIds];
+
+  assert.deepEqual(excludeShownProducts(products, shownIds, { limit: 3, minVisible: 2 }), [
+    { id: 3 }, { id: 4 }, { id: 5 },
+  ]);
+  assert.deepEqual(products, originalProducts);
+  assert.deepEqual(shownIds, originalShownIds);
+});
+
+test('mantem a lista original limitada quando a exclusao deixa poucos itens', () => {
+  const products = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  assert.deepEqual(
+    excludeShownProducts(products, ['a'], { limit: 3, minVisible: 4 }),
+    products.slice(0, 3),
+  );
+});
+
+test('ids mostrados vazios ou invalidos aplicam somente o limite e produtos nulos retornam vazio', () => {
+  const products = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  assert.deepEqual(excludeShownProducts(products, [], { limit: 2 }), products.slice(0, 2));
+  assert.deepEqual(excludeShownProducts(products, null, { limit: 2 }), products.slice(0, 2));
+  assert.deepEqual(excludeShownProducts(products, {}, { limit: 2 }), products.slice(0, 2));
+  assert.deepEqual(excludeShownProducts(null, ['a']), []);
 });
