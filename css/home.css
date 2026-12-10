@@ -9,22 +9,28 @@
 .hero-slides {
   position: absolute;
   inset: 0;
-  display: flex;
   width: 100%;
   height: 100%;
-  transition: transform 0.6s ease;
 }
 
 .hero-slide {
-  position: relative;
-  flex: 0 0 100%;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 0;
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
+  transition: opacity 600ms ease, visibility 0s linear 600ms;
 }
 
 .hero-slide.is-active {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition: opacity 600ms ease, visibility 0s linear 0s;
 }
 
 .hero-slide::after {
@@ -156,22 +162,22 @@
   outline-offset: 3px;
 }
 
-.hero-slide--cupom {
+.hero-slide--promo {
   display: flex;
   background: #0E5C66;
 }
 
-.hero-slide--cupom::after {
+.hero-slide--promo::after {
   display: none;
 }
 
-.hero-slide--cupom .hero-slide-image {
+.hero-slide--promo .hero-slide-image {
   flex: 0 0 60%;
   width: 60%;
   object-position: 50% 40%;
 }
 
-.hero-coupon-panel {
+.hero-promo-panel {
   flex: 0 0 40%;
   display: flex;
   flex-direction: column;
@@ -181,7 +187,7 @@
   color: #FFFFFF;
 }
 
-.hero-coupon-content {
+.hero-promo-content {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -192,7 +198,7 @@
   text-align: center;
 }
 
-.hero-coupon-title {
+.hero-promo-title {
   margin: 0;
   color: #FFC421;
   font-family: var(--font-heading);
@@ -202,7 +208,7 @@
   text-transform: uppercase;
 }
 
-.hero-coupon-off {
+.hero-promo-off {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -212,17 +218,17 @@
   line-height: 0.78;
 }
 
-.hero-coupon-off strong {
+.hero-promo-off strong {
   font-size: 150px;
   letter-spacing: -6px;
 }
 
-.hero-coupon-off span {
+.hero-promo-off span {
   font-size: 64px;
   text-align: left;
 }
 
-.hero-coupon-subtitle {
+.hero-promo-subtitle {
   margin: -4px 0 0;
   font-family: var(--font-body);
   font-size: 24px;
@@ -230,12 +236,12 @@
   line-height: 1.1;
 }
 
-.hero-coupon-code-label {
+.hero-promo-code-label {
   margin: 2px 0 0;
   font-size: 15px;
 }
 
-.hero-coupon-code {
+.hero-promo-code {
   display: inline-block;
   margin-left: 4px;
   padding: 5px 12px;
@@ -244,7 +250,7 @@
   letter-spacing: 0.08em;
 }
 
-.hero-coupon-action {
+.hero-promo-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -259,34 +265,41 @@
   transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out);
 }
 
-.hero-coupon-action:hover {
+.hero-promo-action:hover {
   color: #0E5C66;
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
 }
 
-.hero-coupon-action:focus-visible {
+.hero-promo-action:focus-visible {
   outline: 3px solid #FFC421;
   outline-offset: 3px;
 }
 
-.hero-coupon-note {
+.hero-promo-note {
   font-size: 11px;
   line-height: 1.3;
 }
 
-.hero-coupon-stripe {
+.hero-promo-stripe {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   height: 14px;
   flex: 0 0 14px;
 }
 
-.hero-coupon-stripe span:nth-child(1) { background: #29BFCF; }
-.hero-coupon-stripe span:nth-child(2) { background: #F5851F; }
-.hero-coupon-stripe span:nth-child(3) { background: #A5CE3A; }
-.hero-coupon-stripe span:nth-child(4) { background: #FFC421; }
-.hero-coupon-stripe span:nth-child(5) { background: #E63B2E; }
+.hero-promo-stripe span:nth-child(1) { background: #29BFCF; }
+.hero-promo-stripe span:nth-child(2) { background: #F5851F; }
+.hero-promo-stripe span:nth-child(3) { background: #A5CE3A; }
+.hero-promo-stripe span:nth-child(4) { background: #FFC421; }
+.hero-promo-stripe span:nth-child(5) { background: #E63B2E; }
+
+.hero-promo-off .hero-promo-currency {
+  align-self: flex-start;
+  margin-top: 12px;
+  font-size: 28px;
+  line-height: 1;
+}
 
 .hero-title {
   font-family: var(--font-heading);
@@ -445,10 +458,11 @@
   outline-offset: var(--space-2xs);
 }
 
-.js-hero-intro .hero-slide:first-child.is-active .hero-natal-badge,
-.js-hero-intro .hero-slide:first-child.is-active .hero-title,
-.js-hero-intro .hero-slide:first-child.is-active .hero-subtitle,
-.js-hero-intro .hero-slide:first-child.is-active .hero-actions,
+.js-hero-intro .hero-slide.is-active .hero-natal-badge,
+.js-hero-intro .hero-slide.is-active .hero-title,
+.js-hero-intro .hero-slide.is-active .hero-subtitle,
+.js-hero-intro .hero-slide.is-active .hero-actions,
+.js-hero-intro .hero-slide.is-active .hero-promo-content > *,
 .js-hero-intro .hero-dots {
   opacity: 0;
   transform: translateY(16px);
@@ -457,13 +471,16 @@
     hero-intro-transform var(--spring-dur) var(--spring) forwards;
 }
 
-.js-hero-intro .hero-slide:first-child.is-active .hero-natal-badge { animation-delay: 0ms; }
-.js-hero-intro .hero-slide:first-child.is-active .hero-title { animation-delay: 70ms; }
-.js-hero-intro .hero-slide:first-child.is-active .hero-subtitle { animation-delay: 140ms; }
-.js-hero-intro .hero-slide:first-child.is-active .hero-actions { animation-delay: 210ms; }
+.js-hero-intro .hero-slide.is-active .hero-natal-badge { animation-delay: 0ms; }
+.js-hero-intro .hero-slide.is-active .hero-title,
+.js-hero-intro .hero-slide.is-active .hero-promo-title { animation-delay: 70ms; }
+.js-hero-intro .hero-slide.is-active .hero-subtitle,
+.js-hero-intro .hero-slide.is-active .hero-promo-off { animation-delay: 140ms; }
+.js-hero-intro .hero-slide.is-active .hero-actions,
+.js-hero-intro .hero-slide.is-active .hero-promo-subtitle { animation-delay: 210ms; }
 .js-hero-intro .hero-dots { animation-delay: 210ms; }
 
-.js-hero-intro .hero-slide:first-child .hero-slide-image {
+.js-hero-intro .hero-slide.is-active .hero-slide-image {
   animation: hero-image-open 900ms var(--ease-out) forwards;
 }
 
@@ -518,10 +535,6 @@
 @media (max-width: 767px) {
   .hero {
     min-height: 580px;
-  }
-
-  .hero-slide--conjuntos .hero-slide-image {
-    content: url('../img/hero/hero3-mobile.png');
   }
 
   .hero-slide--natal .hero-slide-image {
@@ -639,64 +652,69 @@
     display: inline-flex;
   }
 
-  .hero-slide--cupom {
+  .hero-slide--promo {
     display: block;
   }
 
-  .hero-slide--cupom .hero-slide-image {
+  .hero-slide--promo .hero-slide-image {
     display: block;
     width: 100%;
     height: 45%;
     object-position: 50% 40%;
   }
 
-  .hero-coupon-panel {
+  .hero-promo-panel {
     width: 100%;
     height: 55%;
   }
 
-  .hero-coupon-content {
+  .hero-promo-content {
     gap: 5px;
     padding: 14px 24px 10px;
   }
 
-  .hero-coupon-title {
+  .hero-promo-title {
     font-size: 25px;
   }
 
-  .hero-coupon-off {
+  .hero-promo-off {
     gap: 5px;
   }
 
-  .hero-coupon-off strong {
+  .hero-promo-off strong {
     font-size: 84px;
     letter-spacing: -3px;
   }
 
-  .hero-coupon-off span {
+  .hero-promo-off span {
     font-size: 36px;
   }
 
-  .hero-coupon-subtitle {
+  .hero-promo-off .hero-promo-currency {
+    margin-top: 6px;
+    font-size: 18px;
+  }
+
+  .hero-promo-subtitle {
     font-size: 16px;
   }
 
-  .hero-coupon-code-label {
+  .hero-promo-code-label {
     font-size: 12px;
   }
 
-  .hero-coupon-code {
+  .hero-promo-code {
     padding: 4px 9px;
   }
 
-  .hero-coupon-action {
+  .hero-promo-action {
     min-height: 38px;
     margin-top: 2px;
     padding: 9px 20px;
     font-size: 12px;
   }
 
-  .hero-coupon-note {
+  .hero-promo-note {
     font-size: 10px;
   }
 
@@ -720,7 +738,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-slides {
+  .hero-slide {
     transition: none;
   }
 

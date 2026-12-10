@@ -16,6 +16,14 @@ function removeCouponSlide() {
   });
 }
 
+function removeShippingSlide() {
+  document.querySelector('[data-hero-shipping-slide]')?.remove();
+  document.querySelector('[data-hero-shipping-dot]')?.remove();
+  document.querySelectorAll('[data-hero-dot]').forEach((dot, index) => {
+    dot.setAttribute('aria-label', `Ir para o slide ${index + 1}`);
+  });
+}
+
 async function prepareCouponSlide(state) {
   const slide = document.querySelector('[data-hero-coupon-slide]');
   if (!slide) return;
@@ -62,6 +70,28 @@ async function prepareCouponSlide(state) {
   }
 }
 
+async function prepareShippingSlide(state) {
+  const slide = document.querySelector('[data-hero-shipping-slide]');
+  if (!slide) return;
+
+  try {
+    const rule = await getFreeShippingRule();
+    if (state.cancelled) return;
+    if (!rule || !Number.isFinite(rule.threshold)) {
+      removeShippingSlide();
+      return;
+    }
+
+    slide.querySelector('[data-shipping-threshold]').textContent = Number(rule.threshold).toLocaleString('pt-BR', {
+      minimumFractionDigits: Number.isInteger(rule.threshold) ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+  } catch (error) {
+    if (state.cancelled) return;
+    removeShippingSlide();
+  }
+}
+
 function initHeroCarousel() {
   const hero = document.querySelector('.hero');
   if (!hero) return;
@@ -69,7 +99,6 @@ function initHeroCarousel() {
   const slides = Array.from(hero.querySelectorAll('[data-hero-slide]'));
   const dots = Array.from(hero.querySelectorAll('[data-hero-dot]'));
   const arrows = Array.from(hero.querySelectorAll('[data-hero-direction]'));
-  const track = hero.querySelector('.hero-slides');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let activeIndex = 0;
   let timerId = null;
@@ -130,8 +159,6 @@ function initHeroCarousel() {
 
   function goToSlide(index, restartTimer = false) {
     activeIndex = (index + slides.length) % slides.length;
-    track.style.transform = `translateX(-${activeIndex * 100}%)`;
-
     slides.forEach((slide, slideIndex) => {
       const isActive = slideIndex === activeIndex;
       slide.classList.toggle('is-active', isActive);
@@ -314,6 +341,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.clearTimeout(timeoutId);
   initHeroCarousel();
   renderVaralLinks();
+  renderNewArrivals();
   renderBestSellers();
   renderChristmasEditorial();
 });

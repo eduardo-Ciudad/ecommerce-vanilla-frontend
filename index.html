@@ -71,7 +71,41 @@
     <!-- HERO -->
     <section class="hero" aria-roledescription="carrossel" aria-label="Destaques">
       <div class="hero-slides">
-        <article class="hero-slide hero-slide--natal is-active" data-hero-slide aria-hidden="false">
+        <article
+          class="hero-slide hero-slide--promo hero-slide--cupom is-active"
+          data-hero-slide
+          data-hero-coupon-slide
+          aria-hidden="false"
+        >
+          <img
+            class="hero-slide-image"
+            src="img/hero/hero-cupom.jpg"
+            alt="Menina abrindo um presente"
+          />
+          <div class="hero-promo-panel">
+            <div class="hero-promo-content">
+              <h2 class="hero-promo-title">Sua primeira<br />compra vale mais</h2>
+              <div class="hero-promo-off" aria-label="Desconto de 10 por cento">
+                <strong data-coupon-percent>10</strong>
+                <span>%<br />OFF</span>
+              </div>
+              <p class="hero-promo-subtitle">no seu primeiro pedido</p>
+              <p class="hero-promo-code-label">
+                Use o código
+                <strong class="hero-promo-code" data-coupon-code>BEMVINDO10</strong>
+              </p>
+              <a class="hero-promo-action" data-coupon-action href="auth.html?tab=register">
+                Criar minha conta
+              </a>
+              <small class="hero-promo-note">Válido só na primeira compra, 1 uso por cliente.</small>
+            </div>
+            <div class="hero-promo-stripe" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="hero-slide hero-slide--natal" data-hero-slide aria-hidden="true">
           <img
             class="hero-slide-image"
             src="img/hero/hero-natal.png"
@@ -86,7 +120,7 @@
                 </svg>
                 Coleção de Natal
               </span>
-              <h1 class="hero-title">Natal é feito de pequenos detalhes</h1>
+              <h2 class="hero-title">Natal é feito de pequenos detalhes</h2>
               <p class="hero-subtitle">Do look da ceia ao laço do presente, tudo para vestir os pequenos com carinho, do RN aos 18 anos.</p>
               <div class="hero-actions">
                 <a class="btn hero-natal-btn hero-natal-btn--primary" href="shop.html?q=natal">
@@ -101,53 +135,26 @@
           </div>
         </article>
 
-        <article
-          class="hero-slide hero-slide--cupom"
-          data-hero-slide
-          data-hero-coupon-slide
-          aria-hidden="true"
-        >
+        <article class="hero-slide hero-slide--promo hero-slide--frete" data-hero-slide data-hero-shipping-slide aria-hidden="true">
           <img
             class="hero-slide-image"
-            src="img/hero/hero-cupom.jpg"
-            alt="Menina abrindo um presente"
+            src="img/hero/hero-frete.jpg"
+            alt="Criança recebendo uma entrega de roupas"
           />
-          <div class="hero-coupon-panel">
-            <div class="hero-coupon-content">
-              <h2 class="hero-coupon-title">Sua primeira<br />compra vale mais</h2>
-              <div class="hero-coupon-off" aria-label="Desconto de 10 por cento">
-                <strong data-coupon-percent>10</strong>
-                <span>%<br />OFF</span>
+          <div class="hero-promo-panel">
+            <div class="hero-promo-content">
+              <h2 class="hero-promo-title">Frete grátis<br />para todo o Brasil</h2>
+              <div class="hero-promo-off" aria-label="Frete grátis em compras a partir do valor indicado">
+                <span class="hero-promo-currency">R$</span>
+                <strong data-shipping-threshold>199</strong>
               </div>
-              <p class="hero-coupon-subtitle">no seu primeiro pedido</p>
-              <p class="hero-coupon-code-label">
-                Use o código
-                <strong class="hero-coupon-code" data-coupon-code>BEMVINDO10</strong>
-              </p>
-              <a class="hero-coupon-action" data-coupon-action href="auth.html?tab=register">
-                Criar minha conta
-              </a>
-              <small class="hero-coupon-note">Válido só na primeira compra, 1 uso por cliente.</small>
+              <p class="hero-promo-subtitle">em compras a partir desse valor</p>
+              <p class="hero-promo-code-label">PAC e SEDEX, direto na sua casa</p>
+              <a class="hero-promo-action" href="shop.html">Ver produtos</a>
+              <small class="hero-promo-note">Valor considerado após descontos de cupom.</small>
             </div>
-            <div class="hero-coupon-stripe" aria-hidden="true">
+            <div class="hero-promo-stripe" aria-hidden="true">
               <span></span><span></span><span></span><span></span><span></span>
-            </div>
-          </div>
-        </article>
-
-        <article class="hero-slide hero-slide--conjuntos" data-hero-slide aria-hidden="true">
-          <img
-            class="hero-slide-image"
-            src="img/hero/hero3.png"
-            alt="Conjunto infantil colorido"
-          />
-          <div class="hero-inner">
-            <div class="hero-content">
-              <h2 class="hero-title">Conjuntos que combinam com tudo</h2>
-              <p class="hero-subtitle">Looks prontos e práticos para o dia a dia, com as marcas que você já conhece.</p>
-              <div class="hero-actions">
-                <a class="btn btn-primary" href="shop.html">Ver conjuntos →</a>
-              </div>
             </div>
           </div>
         </article>
@@ -175,16 +182,16 @@
       </button>
 
       <div class="hero-dots" aria-label="Selecionar destaque">
-        <button class="hero-dot is-active" type="button" data-hero-dot aria-label="Ir para o slide 1" aria-current="true"></button>
         <button
-          class="hero-dot"
+          class="hero-dot is-active"
           type="button"
           data-hero-dot
           data-hero-coupon-dot
-          aria-label="Ir para o slide 2"
-          aria-current="false"
+          aria-label="Ir para o slide 1"
+          aria-current="true"
         ></button>
-        <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 3" aria-current="false"></button>
+        <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 2" aria-current="false"></button>
+        <button class="hero-dot" type="button" data-hero-dot data-hero-shipping-dot aria-label="Ir para o slide 3" aria-current="false"></button>
         <button class="hero-pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pausar destaques">
           <svg data-hero-pause-icon width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <path d="M8 5v14M16 5v14"></path>
