@@ -43,6 +43,31 @@ function getShopParams() {
   };
 }
 
+function normalizeShopQuery(query) {
+  return String(query || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR');
+}
+
+function getShopQueryWords(query) {
+  return normalizeShopQuery(query).split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+function isNatalQuery(query) {
+  return getShopQueryWords(query).some((word) => (
+    word === 'natal' || word === 'natalino' || word === 'natalina'
+  ));
+}
+
+function natalRemainingWords(query) {
+  const excludedWords = new Set([
+    'natal', 'natalino', 'natalina', 'roupa', 'roupas', 'look', 'looks',
+    'de', 'da', 'do', 'para', 'com',
+  ]);
+  return getShopQueryWords(query).filter((word) => !excludedWords.has(word));
+}
+
 function setShopParams({ categoryId, brand, sizeRange, color, query }) {
   const params = new URLSearchParams();
   if (categoryId) params.set('category', categoryId);
@@ -301,7 +326,15 @@ function getActiveFilterItems() {
   }
   if (color) filters.push({ key: 'color', label: `Cor: ${getFilterLabel(shopColors, color)}` });
   if (brand) filters.push({ key: 'brand', label: getFilterLabel(SHOP_BRANDS, brand) });
-  if (query) filters.push({ key: 'query', label: `Busca: ${query}` });
+  if (query) {
+    const natalWords = natalRemainingWords(query);
+    filters.push({
+      key: 'query',
+      label: isNatalQuery(query)
+        ? `Coleção de Natal${natalWords.length ? ` · ${natalWords.join(' ')}` : ''}`
+        : `Busca: ${query}`,
+    });
+  }
 
   return filters;
 }
@@ -433,6 +466,57 @@ function updateFilterControls() {
   });
 }
 
+function getNatalRootCategories() {
+  return ['meninas', 'meninos'].map((name) => allCategories.find((category) => (
+    !category.parentId && normalizeCategoryName(category.name) === name
+  ))).filter(Boolean);
+}
+
+function updateNatalCategoryPills() {
+  const container = document.querySelector('[data-natal-category-pills]');
+  if (!container) return;
+  const { categoryId } = getShopParams();
+  const natalMode = isNatalQuery(getShopParams().query);
+  if (!natalMode) {
+    container.hidden = true;
+    container.innerHTML = '';
+    return;
+  }
+
+  const roots = getNatalRootCategories();
+  container.hidden = false;
+  container.innerHTML = `
+    <button class="shop-natal-category-pill" type="button" aria-pressed="${!categoryId}"
+      data-natal-category-id="">Todos</button>
+    ${roots.map((category) => `
+      <button class="shop-natal-category-pill" type="button"
+        aria-pressed="${categoryId === category.id}"
+        data-natal-category-id="${escapeAttr(category.id)}">${escapeHtml(
+          normalizeCategoryName(category.name) === 'meninas' ? 'Meninas' : 'Meninos'
+        )}</button>
+    `).join('')}
+  `;
+
+  container.querySelectorAll('[data-natal-category-id]').forEach((button) => {
+    button.addEventListener('click', () => {
+      applyShopFilters({ ...getShopParams(), categoryId: button.dataset.natalCategoryId });
+    });
+  });
+}
+
+function updateShopHeading() {
+  const title = document.querySelector('.shop-title');
+  const subtitle = document.querySelector('[data-shop-subtitle]');
+  if (!title || !subtitle) return;
+  const natalMode = isNatalQuery(getShopParams().query);
+  title.textContent = natalMode ? 'Looks de Natal' : 'Loja';
+  subtitle.textContent = natalMode
+    ? 'Peças vermelhas e temáticas para meninas e meninos.'
+    : '';
+  subtitle.hidden = !natalMode;
+  updateNatalCategoryPills();
+}
+
 function clearShopFilters() {
   applyShopFilters({ categoryId: '', brand: '', sizeRange: '', color: '', query: '' });
 }
@@ -444,6 +528,8 @@ async function applyShopFilters(nextParams) {
   renderProductsLoading();
   updateFilterControls();
   updateBreadcrumb();
+  updateShopHeading();
+  updateShopSeo();
 
   try {
     const response = await apiGet(buildProductsUrl(getShopParams(), 0));
@@ -472,11 +558,32 @@ function updateBreadcrumb() {
   const { categoryId } = getShopParams();
   const breadcrumb = document.querySelector('[data-breadcrumb-current]');
   if (!categoryId) {
-    breadcrumb.textContent = 'Loja';
+    breadcrumb.textContent = isNatalQuery(getShopParams().query) ? 'Looks de Natal' : 'Loja';
     return;
   }
   const category = allCategories.find((item) => item.id === categoryId);
   breadcrumb.textContent = category ? category.name : 'Loja';
+}
+
+function updateShopSeo() {
+  const params = getShopParams();
+  if (isNatalQuery(params.query) && !params.categoryId) {
+    applySeoMetadata({
+      title: 'Looks de Natal | GabiKids',
+      description: 'Roupas infantis de Natal para meninas e meninos na GabiKids: peças vermelhas, pijamas e looks para as festas.',
+      url: `${SEO_SITE_URL}/shop.html?q=natal`,
+    });
+    return;
+  }
+  if (!params.categoryId) {
+    applySeoMetadata({
+      title: 'Loja | GabiKids',
+      description: 'Confira todo o catálogo de moda infantil da GabiKids e filtre por categoria, tamanho, cor e marca.',
+      url: `${SEO_SITE_URL}/shop.html`,
+    });
+    return;
+  }
+  applyShopSeo(allCategories);
 }
 
 function renderFilteredProducts() {
@@ -594,7 +701,7 @@ async function initShopPage() {
     ]);
     allCategories = categories;
     shopColors = colors;
-    applyShopSeo(categories);
+    updateShopSeo();
     allProducts = productsResponse.content;
     currentProductsPage = productsResponse.page;
     totalProductsPages = productsResponse.totalPages;
@@ -602,6 +709,7 @@ async function initShopPage() {
 
     updateFilterControls();
     updateBreadcrumb();
+    updateShopHeading();
     renderFilteredProducts();
     updateLoadMoreButton();
     announceProductResults();
