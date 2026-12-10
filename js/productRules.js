@@ -62,6 +62,24 @@ function applyClientPriceFilterAndSort(products, options = {}) {
     .map(({ product }) => product);
 }
 
+function excludeShownProducts(products, shownIds, { limit = 8, minVisible = 4 } = {}) {
+  if (!Array.isArray(products)) return [];
+
+  const normalizedLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
+  const limitedProducts = () => products.slice(0, normalizedLimit);
+  const isValidShownIds = Array.isArray(shownIds) || shownIds instanceof Set;
+  if (!isValidShownIds || shownIds.size === 0 || shownIds.length === 0) {
+    return limitedProducts();
+  }
+
+  const normalizedShownIds = new Set(Array.from(shownIds, (id) => String(id)));
+  const filteredProducts = products.filter((product) => (
+    !normalizedShownIds.has(String(product?.id))
+  ));
+  if (filteredProducts.length < minVisible) return limitedProducts();
+  return filteredProducts.slice(0, normalizedLimit);
+}
+
 function getRootCategoryId(categories, name) {
   if (!Array.isArray(categories)) return null;
   const normalizedName = normalizeProductField(name);
@@ -136,6 +154,7 @@ if (typeof module !== 'undefined') {
     getProductMinPrice,
     parseMaxPrice,
     applyClientPriceFilterAndSort,
+    excludeShownProducts,
     getRootCategoryId,
     getBestSellerTabQuery,
     getHeaderDepartments,
