@@ -111,7 +111,7 @@
 .cart-item-subtotal {
   grid-area: subtotal;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
   font-size: var(--text-lg);
   justify-self: end;
 }
@@ -193,7 +193,7 @@
   padding-top: var(--space-md);
   font-size: var(--text-2xl);
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
 }
 
 .cart-summary button {

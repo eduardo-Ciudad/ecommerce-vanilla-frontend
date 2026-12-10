@@ -114,7 +114,7 @@ body {
   font-family: var(--font-heading);
   font-size: 22px;
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   letter-spacing: -0.3px;
   line-height: 1;
 }
@@ -276,7 +276,7 @@ body {
   border-top: 1px solid var(--color-border-light);
   border-radius: 0;
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .header-search {
@@ -707,7 +707,7 @@ body {
     padding-top: var(--space-sm);
     border-top: 1px solid var(--color-border-light);
     border-radius: 0;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 }
 
@@ -1271,7 +1271,7 @@ body {
 
 .product-card-price {
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
   font-size: var(--text-2xl);
 }
 

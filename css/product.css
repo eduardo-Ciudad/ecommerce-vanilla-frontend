@@ -19,7 +19,7 @@
 }
 
 .breadcrumb a:hover {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .breadcrumb span[data-breadcrumb-current] {
@@ -364,7 +364,7 @@
   font-family: var(--font-heading);
   font-size: var(--text-6xl);
   font-weight: 700;
-  color: var(--color-primary-text);
+  color: var(--color-primary-dark);
   letter-spacing: -1px;
 }
 

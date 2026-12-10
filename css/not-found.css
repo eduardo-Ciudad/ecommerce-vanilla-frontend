@@ -36,7 +36,7 @@
   z-index: -1;
   top: 50%;
   left: 50%;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   font-family: var(--font-heading);
   font-size: clamp(12rem, 34vw, 32rem);
   font-weight: 800;

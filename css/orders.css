@@ -76,7 +76,7 @@
 
 .order-card-total {
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
   font-size: var(--text-lg);
 }
 
@@ -181,7 +181,7 @@
 }
 
 .order-timeline-step.is-current .order-timeline-label {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   font-weight: 700;
 }
 
