@@ -1,12 +1,17 @@
 const HOME_PRODUCT_PREVIEW_COUNT = 8;
 const HERO_SLIDE_INTERVAL = 6000;
 const HERO_INTRO_DURATION = 900;
+const HOME_API_FEATURES = { bestSellers: false };
 const HOME_EDITORIAL_BLING_PRODUCT_IDS = [
   16686012341,
   16686012742,
   16685988331,
 ];
-const HOME_BESTSELLERS_BLING_CATEGORY_ID = 14290233;
+const BEST_SELLER_TABS = [
+  { key: 'meninas', label: 'Meninas' },
+  { key: 'meninos', label: 'Meninos' },
+  { key: 'bebe', label: 'Bebê' },
+];
 
 function removeCouponSlide() {
   document.querySelector('[data-hero-coupon-slide]')?.remove();
@@ -305,32 +310,147 @@ async function renderChristmasEditorial() {
   renderEditorial(products);
 }
 
-async function renderBestSellers() {
-  const grid = document.querySelector('[data-product-grid]');
+function renderProductGridState(grid, products) {
+  if (!products.length) {
+    grid.innerHTML = '<p class="empty-state">Nenhum produto disponível no momento.</p>';
+    return;
+  }
+  grid.innerHTML = products.map((product) => buildProductCard(product)).join('');
+}
+
+function renderProductGridError(grid) {
+  grid.innerHTML = '<p class="empty-state">Não foi possível carregar os produtos.</p>';
+}
+
+function renderProductGridSkeletons(grid) {
+  grid.innerHTML = Array.from({ length: 4 }, () => (
+    '<div class="skeleton product-card-skeleton"></div>'
+  )).join('');
+}
+
+function buildBestSellersUrl(tabKey, categories) {
+  const query = getBestSellerTabQuery(tabKey, categories);
+  if (!query) return null;
+  const bestSellingQuery = HOME_API_FEATURES.bestSellers ? '&sort=bestSelling' : '';
+  return `/products?page=0&size=${HOME_PRODUCT_PREVIEW_COUNT}&${query}${bestSellingQuery}`;
+}
+
+function buildBestSellersShopUrl(tabKey, categories) {
+  const apiQuery = getBestSellerTabQuery(tabKey, categories);
+  if (!apiQuery) return 'shop.html';
+
+  const params = new URLSearchParams(apiQuery);
+  if (params.has('categoryId')) {
+    const categoryId = params.get('categoryId');
+    params.delete('categoryId');
+    params.set('category', categoryId);
+  }
+
+  const query = params.toString();
+  return query ? `shop.html?${query}` : 'shop.html';
+}
+
+async function renderNewArrivals() {
+  const grid = document.querySelector('[data-new-products-grid]');
+  if (!grid) return;
   try {
-    const category = await apiGet(`/categories/by-bling-id/${HOME_BESTSELLERS_BLING_CATEGORY_ID}`);
-    const response = await apiGet(`/products?page=0&size=${HOME_PRODUCT_PREVIEW_COUNT}&categoryId=${category.id}`);
-    const products = response.content;
-    if (!products.length) {
-      grid.innerHTML = '<p class="empty-state">Nenhum produto disponível no momento.</p>';
-      return;
-    }
-    grid.innerHTML = products.map((product) => buildProductCard(product)).join('');
+    const response = await apiGet(`/products?page=0&size=${HOME_PRODUCT_PREVIEW_COUNT}`);
+    renderProductGridState(grid, response.content || []);
   } catch (error) {
-    grid.innerHTML = '<p class="empty-state">Não foi possível carregar os produtos.</p>';
+    renderProductGridError(grid);
   }
 }
 
+async function renderBestSellers() {
+  const grid = document.querySelector('[data-best-sellers-grid]');
+  const tabs = Array.from(document.querySelectorAll('[data-best-seller-tab]'));
+  const sectionLink = document.querySelector('[data-best-sellers-link]');
+  if (!grid || !tabs.length) return;
+
+  const cachedProducts = new Map();
+  let categories = null;
+  let activeTabKey = 'meninas';
+  let requestToken = 0;
+
+  try {
+    categories = await loadCategories();
+  } catch (error) {
+    categories = null;
+  }
+
+  function updateTabState() {
+    tabs.forEach((tab) => {
+      const isActive = tab.dataset.tabKey === activeTabKey;
+      tab.setAttribute('aria-selected', String(isActive));
+      tab.tabIndex = isActive ? 0 : -1;
+    });
+    const activeTab = tabs.find((tab) => tab.dataset.tabKey === activeTabKey) || tabs[0];
+    grid.setAttribute('aria-labelledby', activeTab.id);
+    if (sectionLink) {
+      sectionLink.href = buildBestSellersShopUrl(activeTabKey, categories);
+    }
+  }
+
+  async function loadTab(tabKey) {
+    activeTabKey = tabKey;
+    updateTabState();
+    renderProductGridSkeletons(grid);
+    const token = ++requestToken;
+    const cached = cachedProducts.get(tabKey);
+    if (cached) {
+      renderProductGridState(grid, cached);
+      return;
+    }
+
+    const url = buildBestSellersUrl(tabKey, categories);
+    if (!url) {
+      renderProductGridState(grid, []);
+      return;
+    }
+
+    try {
+      const response = await apiGet(url);
+      const products = response.content || [];
+      cachedProducts.set(tabKey, products);
+      if (token !== requestToken || tabKey !== activeTabKey) return;
+      renderProductGridState(grid, products);
+    } catch (error) {
+      if (token !== requestToken || tabKey !== activeTabKey) return;
+      renderProductGridError(grid);
+    }
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => loadTab(tab.dataset.tabKey));
+    tab.addEventListener('keydown', (event) => {
+      let nextIndex = index;
+      if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+      if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === 'Home') nextIndex = 0;
+      if (event.key === 'End') nextIndex = tabs.length - 1;
+      if (nextIndex === index) return;
+      event.preventDefault();
+      tabs[nextIndex].focus();
+      loadTab(tabs[nextIndex].dataset.tabKey);
+    });
+  });
+
+  updateTabState();
+  await loadTab(activeTabKey);
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
-  const prepareState = { cancelled: false };
+  const prepareState = { cancelled: false, couponDone: false, shippingDone: false };
   let timeoutId;
-  const preparePromise = prepareCouponSlide(prepareState);
+  const preparePromise = Promise.all([
+    prepareCouponSlide(prepareState).finally(() => { prepareState.couponDone = true; }),
+    prepareShippingSlide(prepareState).finally(() => { prepareState.shippingDone = true; }),
+  ]);
   const timeoutPromise = new Promise((resolve) => {
     timeoutId = window.setTimeout(() => {
-      if (!prepareState.cancelled) {
-        prepareState.cancelled = true;
-        removeCouponSlide();
-      }
+      prepareState.cancelled = true;
+      if (!prepareState.couponDone) removeCouponSlide();
+      if (!prepareState.shippingDone) removeShippingSlide();
       resolve();
     }, 2000);
   });

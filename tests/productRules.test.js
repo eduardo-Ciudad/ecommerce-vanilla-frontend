@@ -2,7 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   getProductBrand,
+  getProductMinPrice,
+  parseMaxPrice,
+  applyClientPriceFilterAndSort,
   getRootCategoryId,
+  getBestSellerTabQuery,
   getHeaderDepartments,
 } = require('../js/productRules.js');
 
@@ -76,4 +80,76 @@ test('departamentos têm ordem fixa, ids resolvidos e fallbacks', () => {
 
 test('departamentos podem omitir o item sazonal', () => {
   assert.equal(getHeaderDepartments([], { seasonal: null }).length, 6);
+});
+
+test('abas de mais vendidos resolvem meninas, meninos e bebê', () => {
+  const categories = [
+    { id: 'girls id', name: 'Meninas', parentId: null },
+    { id: 'boys id', name: 'Meninos', parentId: null },
+  ];
+  assert.equal(getBestSellerTabQuery('meninas', categories), 'categoryId=girls%20id');
+  assert.equal(getBestSellerTabQuery('meninos', categories), 'categoryId=boys%20id');
+  assert.equal(getBestSellerTabQuery('bebe', categories), 'sizeRange=rn-12-meses');
+});
+
+test('abas de mais vendidos retornam nulo quando a raiz ou a aba não existe', () => {
+  assert.equal(getBestSellerTabQuery('meninas', [{ id: '1', name: 'Outro', parentId: null }]), null);
+  assert.equal(getBestSellerTabQuery('meninos', null), null);
+  assert.equal(getBestSellerTabQuery('outra', null), null);
+  assert.equal(getBestSellerTabQuery('bebe', null), 'sizeRange=rn-12-meses');
+});
+
+const pricedProduct = (prices, stocks = []) => ({
+  variants: prices.map((price, index) => ({ price, stock: stocks[index] ?? 1 })),
+});
+
+test('menor preço usa variantes em estoque e ignora variantes inválidas', () => {
+  assert.equal(getProductMinPrice(pricedProduct([79, 49, 0, '39'], [0, 2, 2, 2])), 49);
+  assert.equal(getProductMinPrice(pricedProduct([79, 49], [0, 0])), 49);
+  assert.equal(getProductMinPrice({ variants: [{ price: null, stock: 1 }, { price: NaN, stock: 1 }] }), null);
+  assert.equal(getProductMinPrice({}), null);
+});
+
+test('parseMaxPrice aceita valores válidos e rejeita limites inválidos', () => {
+  assert.equal(parseMaxPrice('49'), 49);
+  assert.equal(parseMaxPrice(79), 79);
+  assert.equal(parseMaxPrice('79.9'), 79.9);
+  assert.equal(parseMaxPrice(0), null);
+  assert.equal(parseMaxPrice(-1), null);
+  assert.equal(parseMaxPrice(NaN), null);
+  assert.equal(parseMaxPrice('texto'), null);
+  assert.equal(parseMaxPrice(10000.01), null);
+});
+
+test('filtro aceita limite exato e não altera o array original', () => {
+  const products = [
+    { id: '49', variants: [{ price: 49, stock: 1 }] },
+    { id: '79', variants: [{ price: 79, stock: 1 }] },
+    { id: 'none', variants: [] },
+  ];
+  const result = applyClientPriceFilterAndSort(products, { maxPrice: '49' });
+  assert.deepEqual(result.map(({ id }) => id), ['49']);
+  assert.deepEqual(products.map(({ id }) => id), ['49', '79', 'none']);
+});
+
+test('ordena por menor, maior e mantém novidades', () => {
+  const products = [
+    { id: 'a', variants: [{ price: 79, stock: 1 }] },
+    { id: 'b', variants: [{ price: 49, stock: 1 }] },
+    { id: 'c', variants: [{ price: 49, stock: 1 }] },
+    { id: 'none', variants: [] },
+  ];
+  assert.deepEqual(
+    applyClientPriceFilterAndSort(products, { sort: 'menor-preco' }).map(({ id }) => id),
+    ['b', 'c', 'a', 'none'],
+  );
+  assert.deepEqual(
+    applyClientPriceFilterAndSort(products, { sort: 'maior-preco' }).map(({ id }) => id),
+    ['a', 'b', 'c', 'none'],
+  );
+  assert.deepEqual(
+    applyClientPriceFilterAndSort(products, { sort: 'novidades' }).map(({ id }) => id),
+    ['a', 'b', 'c', 'none'],
+  );
+  assert.deepEqual(applyClientPriceFilterAndSort(null), []);
 });

@@ -63,11 +63,23 @@
             <h3 id="shop-brands-title">Marca</h3>
             <div class="shop-filter-options" data-brand-filter-options></div>
           </section>
+          <section class="shop-filter-section" aria-labelledby="shop-price-title">
+            <h3 id="shop-price-title">Preço</h3>
+            <div class="shop-filter-options" data-price-filter-options></div>
+          </section>
           <button class="shop-clear-filters" type="button" data-clear-filters hidden>Limpar filtros</button>
         </div>
       </aside>
 
       <section>
+        <div class="shop-results-toolbar">
+          <label for="shop-sort">Ordenar por</label>
+          <select id="shop-sort" data-shop-sort>
+            <option value="novidades">Novidades</option>
+            <option value="menor-preco">Menor preço</option>
+            <option value="maior-preco">Maior preço</option>
+          </select>
+        </div>
         <div class="shop-active-filters" data-active-filters hidden></div>
         <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-results-announcement></p>
         <div class="product-grid stagger-fade" data-product-grid>
