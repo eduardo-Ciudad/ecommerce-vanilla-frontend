@@ -744,6 +744,119 @@
 .home-section--tint { background: var(--color-bg); }
 .home-section--sand { background: var(--color-primary-bg); }
 
+.gift-price-heading {
+  margin-bottom: var(--space-lg);
+}
+
+.gift-price-subtitle {
+  margin: calc(var(--space-xs) * -1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-md);
+}
+
+.gift-price-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+.gift-price-card {
+  position: relative;
+  display: flex;
+  min-height: 180px;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-xs);
+  overflow: hidden;
+  padding: 24px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  color: var(--color-ink);
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.gift-price-card::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  background: var(--color-age-baby);
+  content: '';
+}
+
+.gift-price-card--toddler::after { background: var(--color-age-toddler); }
+.gift-price-card--kid::after { background: var(--color-age-kid); }
+
+.gift-price-card > span:first-child {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.gift-price-card strong {
+  font-family: var(--font-heading);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-primary-dark);
+}
+
+.gift-price-card > span:last-child {
+  color: var(--color-primary-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.gift-price-arrow {
+  display: inline-block;
+}
+
+.gift-price-card:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.gift-price-card:focus-visible::after {
+  height: 10px;
+}
+
+.gift-price-card:focus-visible .gift-price-arrow {
+  transform: translateX(4px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gift-price-card::after {
+    transition: height var(--dur) var(--ease-out);
+  }
+
+  .gift-price-card:hover::after {
+    height: 10px;
+  }
+
+  .gift-price-arrow {
+    transition: transform var(--dur) var(--ease-out);
+  }
+
+  .gift-price-card:hover .gift-price-arrow {
+    transform: translateX(4px);
+  }
+}
+
+@media (min-width: 768px) {
+  .gift-price-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-price-card::after,
+  .gift-price-arrow {
+    transition: none;
+  }
+}
+
 .home-section-inner {
   max-width: var(--max-width);
   margin: 0 auto;
