@@ -1,5 +1,5 @@
 const HOME_PRODUCT_PREVIEW_COUNT = 8;
-const HERO_SLIDE_INTERVAL = 4000;
+const HERO_SLIDE_INTERVAL = 6000;
 const HERO_INTRO_DURATION = 900;
 const HOME_EDITORIAL_BLING_PRODUCT_IDS = [
   16686012341,
@@ -74,7 +74,35 @@ function initHeroCarousel() {
   let activeIndex = 0;
   let timerId = null;
   let isPointerOverHero = false;
+  let isFocusWithinHero = false;
+  let isManuallyPaused = false;
   let isIntroComplete = false;
+  const pauseButton = hero.querySelector('[data-hero-pause]');
+
+  function isAutoplayPaused() {
+    return isPointerOverHero || isFocusWithinHero || isManuallyPaused;
+  }
+
+  function syncPauseState() {
+    hero.classList.toggle('is-autoplay-paused', isAutoplayPaused());
+    if (isAutoplayPaused()) {
+      stopTimer();
+    } else {
+      startTimer();
+    }
+  }
+
+  function updatePauseButton() {
+    if (!pauseButton) return;
+    const isPaused = isManuallyPaused;
+    pauseButton.setAttribute('aria-pressed', String(isPaused));
+    pauseButton.setAttribute('aria-label', isPaused ? 'Retomar destaques' : 'Pausar destaques');
+    const icon = pauseButton.querySelector('[data-hero-pause-icon]');
+    if (!icon) return;
+    icon.innerHTML = isPaused
+      ? '<path d="m8 5 10 7-10 7V5Z"></path>'
+      : '<path d="M8 5v14M16 5v14"></path>';
+  }
 
   function restartDotProgress() {
     dots.forEach((dot) => dot.classList.remove('is-progressing'));
@@ -92,7 +120,7 @@ function initHeroCarousel() {
 
   function startTimer(restartProgress = true) {
     stopTimer();
-    if (reducedMotion.matches || isPointerOverHero || !isIntroComplete) return;
+    if (reducedMotion.matches || isAutoplayPaused() || !isIntroComplete) return;
     if (restartProgress) restartDotProgress();
 
     timerId = window.setInterval(() => {
@@ -138,14 +166,29 @@ function initHeroCarousel() {
 
   hero.addEventListener('mouseenter', () => {
     isPointerOverHero = true;
-    hero.classList.add('is-autoplay-paused');
-    stopTimer();
+    syncPauseState();
   });
 
   hero.addEventListener('mouseleave', () => {
     isPointerOverHero = false;
-    hero.classList.remove('is-autoplay-paused');
-    startTimer();
+    syncPauseState();
+  });
+
+  hero.addEventListener('focusin', () => {
+    isFocusWithinHero = true;
+    syncPauseState();
+  });
+
+  hero.addEventListener('focusout', (event) => {
+    if (hero.contains(event.relatedTarget)) return;
+    isFocusWithinHero = false;
+    syncPauseState();
+  });
+
+  pauseButton?.addEventListener('click', () => {
+    isManuallyPaused = !isManuallyPaused;
+    updatePauseButton();
+    syncPauseState();
   });
 
   reducedMotion.addEventListener('change', () => {
@@ -154,8 +197,9 @@ function initHeroCarousel() {
       dots.forEach((dot) => dot.classList.remove('is-progressing'));
       return;
     }
-    startTimer();
+    syncPauseState();
   });
+  updatePauseButton();
   goToSlide(0);
   if (reducedMotion.matches) {
     document.documentElement.classList.remove('js-hero-intro');
@@ -167,14 +211,6 @@ function initHeroCarousel() {
       startTimer();
     }, HERO_INTRO_DURATION);
   }
-}
-
-function normalizeText(value) {
-  return (value || '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim()
-    .toLowerCase();
 }
 
 let categoriesPromise = null;
@@ -195,12 +231,9 @@ async function renderVaralLinks() {
   try {
     const categories = await loadCategories();
     links.forEach((link) => {
-      const target = normalizeText(link.dataset.varalLink);
-      const segment = categories.find(
-        (category) => !category.parentId && normalizeText(category.name) === target,
-      );
-      if (segment) {
-        link.href = `shop.html?category=${segment.id}`;
+      const categoryId = getRootCategoryId(categories, link.dataset.varalLink);
+      if (categoryId) {
+        link.href = `shop.html?category=${encodeURIComponent(categoryId)}`;
       }
     });
   } catch (error) {
