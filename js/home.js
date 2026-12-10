@@ -1,4 +1,5 @@
 const HOME_PRODUCT_PREVIEW_COUNT = 8;
+const HOME_BESTSELLERS_FETCH_COUNT = 16;
 const HERO_SLIDE_INTERVAL = 6000;
 const HERO_INTRO_DURATION = 900;
 const HOME_API_FEATURES = { bestSellers: false };
@@ -12,6 +13,7 @@ const BEST_SELLER_TABS = [
   { key: 'meninos', label: 'Meninos' },
   { key: 'bebe', label: 'Bebê' },
 ];
+let newArrivalsIdsPromise = Promise.resolve(new Set());
 
 function removeCouponSlide() {
   document.querySelector('[data-hero-coupon-slide]')?.remove();
@@ -332,7 +334,7 @@ function buildBestSellersUrl(tabKey, categories) {
   const query = getBestSellerTabQuery(tabKey, categories);
   if (!query) return null;
   const bestSellingQuery = HOME_API_FEATURES.bestSellers ? '&sort=bestSelling' : '';
-  return `/products?page=0&size=${HOME_PRODUCT_PREVIEW_COUNT}&${query}${bestSellingQuery}`;
+  return `/products?page=0&size=${HOME_BESTSELLERS_FETCH_COUNT}&${query}${bestSellingQuery}`;
 }
 
 function buildBestSellersShopUrl(tabKey, categories) {
@@ -352,13 +354,19 @@ function buildBestSellersShopUrl(tabKey, categories) {
 
 async function renderNewArrivals() {
   const grid = document.querySelector('[data-new-products-grid]');
-  if (!grid) return;
-  try {
-    const response = await apiGet(`/products?page=0&size=${HOME_PRODUCT_PREVIEW_COUNT}`);
-    renderProductGridState(grid, response.content || []);
-  } catch (error) {
-    renderProductGridError(grid);
-  }
+  newArrivalsIdsPromise = (async () => {
+    if (!grid) return new Set();
+    try {
+      const response = await apiGet(`/products?page=0&size=${HOME_PRODUCT_PREVIEW_COUNT}`);
+      const products = Array.isArray(response.content) ? response.content : [];
+      renderProductGridState(grid, response.content || []);
+      return new Set(products.map((product) => product?.id));
+    } catch (error) {
+      renderProductGridError(grid);
+      return new Set();
+    }
+  })();
+  return newArrivalsIdsPromise;
 }
 
 async function renderBestSellers() {
@@ -410,7 +418,11 @@ async function renderBestSellers() {
 
     try {
       const response = await apiGet(url);
-      const products = response.content || [];
+      const products = excludeShownProducts(
+        response.content || [],
+        await newArrivalsIdsPromise,
+        { limit: HOME_PRODUCT_PREVIEW_COUNT, minVisible: 4 },
+      );
       cachedProducts.set(tabKey, products);
       if (token !== requestToken || tabKey !== activeTabKey) return;
       renderProductGridState(grid, products);
