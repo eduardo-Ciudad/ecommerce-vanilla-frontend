@@ -1,3 +1,4 @@
+const SHOP_API_FEATURES = { priceFilter: false, priceSort: false };
 const SHOP_PRODUCTS_PAGE_SIZE = 20;
 const SHOP_PARENT_CATEGORY_ORDER = [
   'bebe menina',
@@ -20,6 +21,11 @@ const SHOP_BRANDS = [
   { value: 'mundi', label: 'Mundi' },
   { value: 'malwee-kids', label: 'Malwee kids' },
 ];
+const SHOP_PRICE_LIMITS = [
+  { value: '49', label: 'Até R$ 49' },
+  { value: '79', label: 'Até R$ 79' },
+  { value: '99', label: 'Até R$ 99' },
+];
 
 let allProducts = []; // apenas os produtos já carregados via "Carregar mais", não o catálogo inteiro
 let allCategories = [];
@@ -34,12 +40,17 @@ const openCategoryGroupIds = new Set();
 
 function getShopParams() {
   const params = new URLSearchParams(window.location.search);
+  const sort = ['novidades', 'menor-preco', 'maior-preco'].includes(params.get('sort'))
+    ? params.get('sort')
+    : 'novidades';
   return {
     categoryId: params.get('category') || '',
     brand: params.get('brand') || '',
     sizeRange: params.get('sizeRange') || '',
     color: params.get('color') || '',
     query: (params.get('q') || '').trim().toLowerCase(),
+    maxPrice: parseMaxPrice(params.get('maxPrice')),
+    sort,
   };
 }
 
@@ -68,13 +79,15 @@ function natalRemainingWords(query) {
   return getShopQueryWords(query).filter((word) => !excludedWords.has(word));
 }
 
-function setShopParams({ categoryId, brand, sizeRange, color, query }) {
+function setShopParams({ categoryId, brand, sizeRange, color, query, maxPrice, sort }) {
   const params = new URLSearchParams();
   if (categoryId) params.set('category', categoryId);
   if (brand) params.set('brand', brand);
   if (sizeRange) params.set('sizeRange', sizeRange);
   if (color) params.set('color', color);
   if (query) params.set('q', query);
+  if (maxPrice != null) params.set('maxPrice', maxPrice);
+  if (sort && sort !== 'novidades') params.set('sort', sort);
   const search = params.toString();
   history.replaceState(null, '', `shop.html${search ? `?${search}` : ''}`);
 }
@@ -86,6 +99,15 @@ function buildProductsUrl(params, page) {
   if (params.sizeRange) queryParams.set('sizeRange', params.sizeRange);
   if (params.color) queryParams.set('color', params.color);
   if (params.query) queryParams.set('q', params.query);
+  if (SHOP_API_FEATURES.priceFilter && params.maxPrice != null) {
+    queryParams.set('maxPrice', params.maxPrice);
+  }
+  if (SHOP_API_FEATURES.priceSort && params.sort === 'menor-preco') {
+    queryParams.set('sort', 'price,asc');
+  }
+  if (SHOP_API_FEATURES.priceSort && params.sort === 'maior-preco') {
+    queryParams.set('sort', 'price,desc');
+  }
   queryParams.set('page', page);
   queryParams.set('size', SHOP_PRODUCTS_PAGE_SIZE);
   return `/products?${queryParams.toString()}`;
@@ -306,7 +328,7 @@ function getFilterLabel(options, value) {
 }
 
 function getActiveFilterItems() {
-  const { categoryId, brand, sizeRange, color, query } = getShopParams();
+  const { categoryId, brand, sizeRange, color, query, maxPrice } = getShopParams();
   const filters = [];
   const categoryContext = getActiveCategoryContext(categoryId);
 
@@ -326,6 +348,9 @@ function getActiveFilterItems() {
   }
   if (color) filters.push({ key: 'color', label: `Cor: ${getFilterLabel(shopColors, color)}` });
   if (brand) filters.push({ key: 'brand', label: getFilterLabel(SHOP_BRANDS, brand) });
+  if (maxPrice != null) {
+    filters.push({ key: 'maxPrice', label: getFilterLabel(SHOP_PRICE_LIMITS, String(maxPrice)) });
+  }
   if (query) {
     const natalWords = natalRemainingWords(query);
     filters.push({
@@ -450,12 +475,13 @@ function preserveFocus(renderFn) {
 }
 
 function updateFilterControls() {
-  const { brand, sizeRange, color } = getShopParams();
+  const { brand, sizeRange, color, maxPrice, sort } = getShopParams();
   preserveFocus(() => {
     renderCategoryFilterList();
     renderFilterOptions('[data-size-filter-options]', SHOP_SIZE_RANGES, sizeRange, 'sizeRange');
     renderColorFilterOptions(color);
     renderFilterOptions('[data-brand-filter-options]', SHOP_BRANDS, brand, 'brand');
+    renderFilterOptions('[data-price-filter-options]', SHOP_PRICE_LIMITS, maxPrice == null ? '' : String(maxPrice), 'maxPrice');
 
     const activeCount = getActiveFilterItems().length;
     document.querySelector('.shop-filter-panel [data-clear-filters]').hidden = activeCount === 0;
@@ -464,6 +490,8 @@ function updateFilterControls() {
       : 'Filtros';
     renderActiveFilters();
   });
+  const sortSelect = document.querySelector('[data-shop-sort]');
+  if (sortSelect) sortSelect.value = sort;
 }
 
 function getNatalRootCategories() {
@@ -518,12 +546,22 @@ function updateShopHeading() {
 }
 
 function clearShopFilters() {
-  applyShopFilters({ categoryId: '', brand: '', sizeRange: '', color: '', query: '' });
+  applyShopFilters({ ...getShopParams(), categoryId: '', brand: '', sizeRange: '', color: '', query: '', maxPrice: '' });
 }
 
-async function applyShopFilters(nextParams) {
+async function applyShopFilters(nextParams, { reloadProducts = true } = {}) {
   const requestId = ++productsRequestSequence;
   setShopParams(nextParams);
+  if (!reloadProducts) {
+    updateFilterControls();
+    updateBreadcrumb();
+    updateShopHeading();
+    updateShopSeo();
+    renderFilteredProducts();
+    updateLoadMoreButton();
+    announceProductResults();
+    return;
+  }
   currentProductsPage = 0;
   renderProductsLoading();
   updateFilterControls();
@@ -535,12 +573,15 @@ async function applyShopFilters(nextParams) {
     const response = await apiGet(buildProductsUrl(getShopParams(), 0));
     if (requestId !== productsRequestSequence) return;
 
-    allProducts = response.content;
+    allProducts = response.content || [];
     currentProductsPage = response.page;
     totalProductsPages = response.totalPages;
     totalProductsElements = response.totalElements;
     updateFilterControls();
     renderFilteredProducts();
+    updateLoadMoreButton();
+    announceProductResults();
+    await loadMoreProductsUntilVisible(requestId);
     updateLoadMoreButton();
     announceProductResults();
   } catch (error) {
@@ -551,6 +592,29 @@ async function applyShopFilters(nextParams) {
     currentProductsPage = 0;
     updateLoadMoreButton();
     showToast(error.message || 'Erro ao filtrar os produtos', 'error');
+  }
+}
+
+function getClientPriceOptions() {
+  const { maxPrice, sort } = getShopParams();
+  return {
+    maxPrice: SHOP_API_FEATURES.priceFilter ? null : maxPrice,
+    sort: SHOP_API_FEATURES.priceSort ? 'novidades' : sort,
+  };
+}
+
+function getVisibleProducts() {
+  return applyClientPriceFilterAndSort(allProducts, getClientPriceOptions());
+}
+
+async function loadMoreProductsUntilVisible(requestId) {
+  if (SHOP_API_FEATURES.priceFilter || getShopParams().maxPrice == null) return;
+  let extraPages = 0;
+  while (extraPages < 5 && getVisibleProducts().length < 12
+    && currentProductsPage + 1 < totalProductsPages) {
+    const loaded = await loadMoreProducts({ requestId });
+    if (!loaded) break;
+    extraPages += 1;
   }
 }
 
@@ -588,8 +652,9 @@ function updateShopSeo() {
 
 function renderFilteredProducts() {
   const grid = document.querySelector('[data-product-grid]');
+  const visibleProducts = getVisibleProducts();
 
-  if (!allProducts.length) {
+  if (!visibleProducts.length) {
     grid.innerHTML = `
       <div class="empty-state empty-state--full-row">
         <div class="empty-state-icon">${ICONS.search}</div>
@@ -603,13 +668,14 @@ function renderFilteredProducts() {
     return;
   }
 
-  grid.innerHTML = allProducts.map((product) => buildProductCard(product)).join('');
+  grid.innerHTML = visibleProducts.map((product) => buildProductCard(product)).join('');
 }
 
 function announceProductResults() {
   const announcement = document.querySelector('[data-results-announcement]');
-  const suffix = totalProductsElements === 1 ? '' : 's';
-  announcement.textContent = `${totalProductsElements} produto${suffix} encontrado${suffix}`;
+  const count = getVisibleProducts().length;
+  const suffix = count === 1 ? '' : 's';
+  announcement.textContent = `${count} produto${suffix} encontrado${suffix}`;
 }
 
 function initFilterToggle() {
@@ -621,17 +687,28 @@ function initFilterToggle() {
   });
 }
 
+function initShopSort() {
+  const select = document.querySelector('[data-shop-sort]');
+  if (!select) return;
+  select.addEventListener('change', () => {
+    applyShopFilters(
+      { ...getShopParams(), sort: select.value },
+      { reloadProducts: SHOP_API_FEATURES.priceSort },
+    );
+  });
+}
+
 function updateLoadMoreButton() {
   const wrapper = document.querySelector('[data-load-more-wrapper]');
   if (!wrapper) return;
   wrapper.hidden = currentProductsPage + 1 >= totalProductsPages;
 }
 
-async function loadMoreProducts() {
+async function loadMoreProducts({ requestId: existingRequestId = null } = {}) {
   if (isLoadingMoreProducts || currentProductsPage + 1 >= totalProductsPages) return;
 
   isLoadingMoreProducts = true;
-  const requestId = ++productsRequestSequence;
+  const requestId = existingRequestId ?? ++productsRequestSequence;
   const loadMoreBtn = document.querySelector('[data-load-more-btn]');
   if (loadMoreBtn) {
     loadMoreBtn.disabled = true;
@@ -644,15 +721,18 @@ async function loadMoreProducts() {
     );
     if (requestId !== productsRequestSequence) return;
 
-    allProducts = allProducts.concat(response.content);
+    allProducts = allProducts.concat(response.content || []);
     currentProductsPage = response.page;
     totalProductsPages = response.totalPages;
     totalProductsElements = response.totalElements;
     renderFilteredProducts();
     updateLoadMoreButton();
+    announceProductResults();
+    return true;
   } catch (error) {
     if (requestId !== productsRequestSequence) return;
     showToast(error.message || 'Não foi possível carregar mais produtos', 'error');
+    return false;
   } finally {
     isLoadingMoreProducts = false;
     if (loadMoreBtn) {
@@ -660,6 +740,15 @@ async function loadMoreProducts() {
       loadMoreBtn.textContent = 'Carregar mais produtos';
     }
   }
+}
+
+async function handleLoadMoreProducts() {
+  const requestId = ++productsRequestSequence;
+  const loaded = await loadMoreProducts({ requestId });
+  if (!loaded) return;
+  await loadMoreProductsUntilVisible(requestId);
+  updateLoadMoreButton();
+  announceProductResults();
 }
 
 async function resolveBlingCategoryParam() {
@@ -687,18 +776,21 @@ async function initShopPage() {
   const grid = document.querySelector('[data-product-grid]');
   const { categoryId } = getShopParams();
   initFilterToggle();
+  initShopSort();
 
   const loadMoreBtn = document.querySelector('[data-load-more-btn]');
-  if (loadMoreBtn) loadMoreBtn.addEventListener('click', loadMoreProducts);
+  if (loadMoreBtn) loadMoreBtn.addEventListener('click', handleLoadMoreProducts);
   document.querySelector('.shop-filter-panel [data-clear-filters]')
     .addEventListener('click', clearShopFilters);
 
+  const requestId = ++productsRequestSequence;
   try {
     const [categories, productsResponse, colors] = await Promise.all([
       apiGet('/categories'),
       apiGet(buildProductsUrl(getShopParams(), 0)),
       loadShopColors(),
     ]);
+    if (requestId !== productsRequestSequence) return;
     allCategories = categories;
     shopColors = colors;
     updateShopSeo();
@@ -711,6 +803,9 @@ async function initShopPage() {
     updateBreadcrumb();
     updateShopHeading();
     renderFilteredProducts();
+    updateLoadMoreButton();
+    announceProductResults();
+    await loadMoreProductsUntilVisible(requestId);
     updateLoadMoreButton();
     announceProductResults();
   } catch (error) {

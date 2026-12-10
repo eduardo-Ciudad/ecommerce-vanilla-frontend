@@ -16,6 +16,52 @@ function getProductBrand(product) {
   return brand || null;
 }
 
+function getProductMinPrice(product) {
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  const validVariants = variants.filter((variant) => (
+    Number.isFinite(variant?.price) && variant.price > 0
+  ));
+  const inStockVariants = validVariants.filter((variant) => Number(variant.stock) > 0);
+  const candidates = inStockVariants.length ? inStockVariants : validVariants;
+  if (!candidates.length) return null;
+  return Math.min(...candidates.map((variant) => variant.price));
+}
+
+function parseMaxPrice(value) {
+  const parsed = typeof value === 'number' ? value : Number(String(value ?? '').trim());
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= 10000 ? parsed : null;
+}
+
+function applyClientPriceFilterAndSort(products, options = {}) {
+  if (!Array.isArray(products)) return [];
+  const maxPrice = parseMaxPrice(options.maxPrice);
+  const sort = options.sort;
+  const withPrices = products.map((product, index) => ({
+    product,
+    index,
+    price: getProductMinPrice(product),
+  }));
+  const filtered = maxPrice == null
+    ? withPrices
+    : withPrices.filter(({ price }) => price != null && price <= maxPrice);
+
+  if (sort !== 'menor-preco' && sort !== 'maior-preco') {
+    return filtered.map(({ product }) => product);
+  }
+
+  return filtered
+    .sort((left, right) => {
+      if (left.price == null && right.price == null) return left.index - right.index;
+      if (left.price == null) return 1;
+      if (right.price == null) return -1;
+      const difference = sort === 'menor-preco'
+        ? left.price - right.price
+        : right.price - left.price;
+      return difference || left.index - right.index;
+    })
+    .map(({ product }) => product);
+}
+
 function getRootCategoryId(categories, name) {
   if (!Array.isArray(categories)) return null;
   const normalizedName = normalizeProductField(name);
@@ -26,6 +72,19 @@ function getRootCategoryId(categories, name) {
     && normalizeProductField(category?.name) === normalizedName
   ));
   return root?.id == null ? null : String(root.id);
+}
+
+function getBestSellerTabQuery(tabKey, categories) {
+  if (tabKey === 'bebe') return 'sizeRange=rn-12-meses';
+  if (tabKey === 'meninas') {
+    const categoryId = getRootCategoryId(categories, 'Meninas');
+    return categoryId ? `categoryId=${encodeURIComponent(categoryId)}` : null;
+  }
+  if (tabKey === 'meninos') {
+    const categoryId = getRootCategoryId(categories, 'Meninos');
+    return categoryId ? `categoryId=${encodeURIComponent(categoryId)}` : null;
+  }
+  return null;
 }
 
 function sortCategoriesByName(a, b) {
@@ -74,7 +133,11 @@ function getHeaderDepartments(categories, options = {}) {
 if (typeof module !== 'undefined') {
   module.exports = {
     getProductBrand,
+    getProductMinPrice,
+    parseMaxPrice,
+    applyClientPriceFilterAndSort,
     getRootCategoryId,
+    getBestSellerTabQuery,
     getHeaderDepartments,
     HEADER_SEASONAL_DEPARTMENT,
   };
