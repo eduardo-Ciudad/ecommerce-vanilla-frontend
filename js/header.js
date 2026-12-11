@@ -56,6 +56,20 @@ function headerLink(path) {
   return `${resolveRootPath()}${path}`;
 }
 
+function initFooterPaymentInfo() {
+  const footer = document.querySelector('.site-footer');
+  if (!footer || footer.querySelector('.footer-payment-info')) return;
+  const footerBrand = footer.querySelector('.footer-col-brand');
+  if (!footerBrand) return;
+
+  const paymentInfo = document.createElement('p');
+  paymentInfo.className = 'footer-payment-info';
+  paymentInfo.textContent = 'Cartão de crédito em até 3x sem juros. A partir de 4x, com juros.';
+  paymentInfo.append(document.createElement('br'));
+  paymentInfo.append(document.createTextNode('Pix sem taxa.'));
+  footerBrand.append(paymentInfo);
+}
+
 function initFooterTrustStrip() {
   const footer = document.querySelector('.site-footer');
   if (!footer || footer.querySelector('.footer-trust-strip')) return;
@@ -131,10 +145,10 @@ async function initFreeShippingMessages() {
   const topbarFull = document.querySelector('[data-free-shipping-topbar-full]');
   const topbarShort = document.querySelector('[data-free-shipping-topbar-short]');
   if (topbarFull) {
-    topbarFull.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)} · Até 6x no cartão · Troca fácil em 30 dias`;
+    topbarFull.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)} · Até 3x sem juros no cartão de crédito · Troca fácil em 30 dias`;
   }
   if (topbarShort) {
-    topbarShort.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)}`;
+    topbarShort.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)} · 3x sem juros`;
   }
 
   const footerBrand = document.querySelector('.footer-col-brand');
@@ -208,8 +222,8 @@ function buildHeaderMarkup() {
 
   return `
     <div class="topbar">
-      <span class="topbar-full" data-free-shipping-topbar-full>Envio para todo o Brasil · Até 6x no cartão · Troca fácil em 30 dias</span>
-      <span class="topbar-short" data-free-shipping-topbar-short>Troca fácil em 30 dias</span>
+      <span class="topbar-full" data-free-shipping-topbar-full>Envio para todo o Brasil · Até 3x sem juros no cartão de crédito · Troca fácil em 30 dias</span>
+      <span class="topbar-short" data-free-shipping-topbar-short>Até 3x sem juros no cartão</span>
     </div>
     ${showVerificationWarning ? '<div class="topbar topbar--warning">Seu email ainda não foi verificado. <button type="button" data-resend-verification>Reenviar verificação</button></div>' : ''}
     <header class="site-header" data-site-header>
@@ -545,6 +559,7 @@ function initHeader() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initHeader();
+  initFooterPaymentInfo();
   initFooterTrustStrip();
   initFreeShippingMessages();
 });
