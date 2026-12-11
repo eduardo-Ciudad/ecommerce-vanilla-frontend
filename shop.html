@@ -51,21 +51,64 @@
               <li class="skeleton skeleton-row"></li>
             </ul>
           </section>
-          <section class="shop-filter-section" aria-labelledby="shop-sizes-title">
-            <h3 id="shop-sizes-title">Tamanho</h3>
-            <div class="shop-filter-options" data-size-filter-options></div>
+          <section class="shop-filter-section" data-filter-section="size" aria-labelledby="shop-sizes-title">
+            <h3 id="shop-sizes-title">
+              <button class="shop-filter-section-toggle" type="button"
+                aria-expanded="false" aria-controls="shop-size-filter-options"
+                data-filter-section-toggle>
+                <span>Tamanho</span>
+                <svg class="shop-category-group-arrow" viewBox="0 0 24 24" width="18" height="18"
+                  fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+            </h3>
+            <div id="shop-size-filter-options" data-filter-section-content data-size-section-content hidden></div>
           </section>
-          <section class="shop-filter-section" aria-labelledby="shop-colors-title" data-color-filter-section hidden>
-            <h3 id="shop-colors-title">Cor</h3>
-            <div class="shop-filter-options shop-filter-options--colors" data-color-filter-options></div>
+          <section class="shop-filter-section" data-filter-section="color" aria-labelledby="shop-colors-title" hidden>
+            <h3 id="shop-colors-title">
+              <button class="shop-filter-section-toggle" type="button"
+                aria-expanded="false" aria-controls="shop-color-filter-options"
+                data-filter-section-toggle>
+                <span>Cor</span>
+                <svg class="shop-category-group-arrow" viewBox="0 0 24 24" width="18" height="18"
+                  fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+            </h3>
+            <div id="shop-color-filter-options" class="shop-filter-options shop-filter-options--colors"
+              data-filter-section-content data-color-filter-options hidden></div>
           </section>
-          <section class="shop-filter-section" aria-labelledby="shop-brands-title">
-            <h3 id="shop-brands-title">Marca</h3>
-            <div class="shop-filter-options" data-brand-filter-options></div>
+          <section class="shop-filter-section" data-filter-section="brand" aria-labelledby="shop-brands-title">
+            <h3 id="shop-brands-title">
+              <button class="shop-filter-section-toggle" type="button"
+                aria-expanded="false" aria-controls="shop-brand-filter-options"
+                data-filter-section-toggle>
+                <span>Marca</span>
+                <svg class="shop-category-group-arrow" viewBox="0 0 24 24" width="18" height="18"
+                  fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+            </h3>
+            <div id="shop-brand-filter-options" class="shop-filter-options"
+              data-filter-section-content data-brand-filter-options hidden></div>
           </section>
-          <section class="shop-filter-section" aria-labelledby="shop-price-title">
-            <h3 id="shop-price-title">Preço</h3>
-            <div class="shop-filter-options" data-price-filter-options></div>
+          <section class="shop-filter-section" data-filter-section="price" aria-labelledby="shop-price-title">
+            <h3 id="shop-price-title">
+              <button class="shop-filter-section-toggle" type="button"
+                aria-expanded="false" aria-controls="shop-price-filter-options"
+                data-filter-section-toggle>
+                <span>Preço</span>
+                <svg class="shop-category-group-arrow" viewBox="0 0 24 24" width="18" height="18"
+                  fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+            </h3>
+            <div id="shop-price-filter-options" class="shop-filter-options"
+              data-filter-section-content data-price-filter-options hidden></div>
           </section>
           <button class="shop-clear-filters" type="button" data-clear-filters hidden>Limpar filtros</button>
         </div>
