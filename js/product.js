@@ -567,7 +567,7 @@ function wireProductInteractions(product) {
       : `${formatPrice(summary.min)} – ${formatPrice(summary.max)}`;
     priceEl.classList.remove('is-placeholder');
     installmentEl.hidden = false;
-    installmentEl.textContent = 'ou em até 6x no cartão';
+    installmentEl.textContent = 'ou em até 3x sem juros no cartão';
   }
 
   function renderSizeChips() {
@@ -613,7 +613,7 @@ function wireProductInteractions(product) {
     priceEl.textContent = formatPrice(variant.price);
     priceEl.classList.remove('is-placeholder');
     installmentEl.hidden = false;
-    installmentEl.textContent = 'ou em até 6x no cartão';
+    installmentEl.textContent = 'ou em até 3x sem juros no cartão';
     qtyInput.value = 1;
     qtyInput.max = variant.stock;
     syncAddButtonState();
