@@ -753,7 +753,7 @@ function formatOrderDeliveryAddress(order) {
 function cardPaymentFields(payerName) {
   if (CARD_PROVIDER === 'infinitepay') {
     return `
-      <p class="pix-intro">Você será direcionado para o ambiente seguro da InfinitePay para pagar com cartão de crédito em até 12x.</p>
+      <p class="pix-intro">Você será direcionado para o ambiente seguro da InfinitePay para pagar com cartão de crédito em até 3x sem juros. A partir de 4x, com juros.</p>
       <div class="checkout-field-row checkout-field-row--payer">
         <div class="form-group pix-payer-document">
           <label for="card-payer-cpf">CPF do pagador</label>
