@@ -132,6 +132,31 @@
   margin-bottom: var(--space-sm);
 }
 
+.shop-filter-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shop-filter-section-toggle:hover,
+.shop-filter-section-toggle[aria-expanded="true"] {
+  color: var(--color-primary-dark);
+}
+
+.shop-filter-section-toggle:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 3px;
+}
+
 .shop-filter-panel .category-filter-list {
   display: grid;
   gap: var(--space-2xs);
@@ -238,6 +263,10 @@
   transform: rotate(180deg);
 }
 
+.shop-filter-section-toggle[aria-expanded="true"] .shop-category-group-arrow {
+  transform: rotate(180deg);
+}
+
 .shop-category-children {
   margin: 0 0 var(--space-xs) 2px;
   padding-left: var(--space-sm);
@@ -254,7 +283,25 @@
   gap: var(--space-xs);
 }
 
-.shop-chip {
+.shop-size-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 8px;
+}
+
+.shop-size-group + .shop-size-group {
+  margin-top: 16px;
+}
+
+.shop-size-group-label {
+  margin: 0 0 8px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.shop-chip,
+.shop-size-option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -272,11 +319,54 @@
   transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
 }
 
+.shop-size-option {
+  height: 44px;
+  padding: 4px 6px;
+  border-width: 1.5px;
+  border-radius: 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.shop-size-option {
+  padding: 4px;
+  white-space: nowrap;
+}
+
+.shop-size-group--other .shop-size-options {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.shop-size-group--other .shop-size-option {
+  height: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
 .shop-chip:hover,
-.shop-chip[aria-pressed="true"] {
+.shop-chip[aria-pressed="true"],
+.shop-size-option:hover {
   border-color: var(--color-primary-dark);
   background: var(--color-primary-surface);
   color: var(--color-primary-dark);
+}
+
+.shop-size-option[aria-pressed="true"] {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
+  color: var(--color-white);
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-chip,
+  .shop-size-option,
+  .shop-category-group-arrow {
+    transition-duration: 0.01ms;
+  }
 }
 
 .shop-filter-options--colors .shop-chip {
