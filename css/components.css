@@ -30,31 +30,49 @@ body {
   letter-spacing: 0.5px;
 }
 
-.topbar-short {
-  display: none;
+.topbar-rotator {
+  position: relative;
+  height: 1.25em;
+  overflow: hidden;
 }
 
-.topbar[data-topbar-rotating] .topbar-full,
-.topbar[data-topbar-rotating] .topbar-short {
-  transition: opacity var(--dur) var(--ease-out);
-}
-
-.topbar[data-topbar-rotating].is-fading .topbar-full,
-.topbar[data-topbar-rotating].is-fading .topbar-short {
+.topbar-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   opacity: 0;
+  pointer-events: none;
+  transform: translateY(100%);
+  transition: opacity var(--spring-dur) var(--ease-out), transform var(--spring-dur) var(--ease-out);
+  white-space: nowrap;
+}
+
+.topbar-message.is-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.topbar-message.is-leaving {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar-message {
+    transition: opacity var(--dur-fast) var(--ease-out);
+    transform: none;
+  }
+
+  .topbar-message.is-leaving {
+    transform: none;
+  }
 }
 
 @media (max-width: 480px) {
   .topbar {
     padding: 8px 16px;
-  }
-
-  .topbar-full {
-    display: none;
-  }
-
-  .topbar-short {
-    display: inline;
   }
 }
 

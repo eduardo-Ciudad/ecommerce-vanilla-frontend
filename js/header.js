@@ -110,31 +110,65 @@ function initFooterTrustStrip() {
   footer.prepend(trustStrip);
 }
 
-function initCouponTopbarRotation(coupon, topbar, topbarFull, topbarShort, shippingMessages) {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (reducedMotion.matches) return;
+function initTopbarRotation(topbar) {
+  if (!topbar) return;
 
-  const couponPercent = `${Number(coupon.discountPercent).toLocaleString('pt-BR', {
-    maximumFractionDigits: 2,
-  })}%`;
-  const couponCode = String(coupon.code ?? '');
-  const couponMessages = {
-    full: `${couponPercent} OFF na primeira compra com o cupom ${couponCode}`,
-    short: `1ª compra: ${couponPercent} OFF com ${couponCode}`,
+  const messages = [...topbar.querySelectorAll('[data-topbar-message]')];
+  if (messages.length < 2) return;
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const rotationDelay = 4000;
+  let activeIndex = 0;
+  let rotationTimer = null;
+  let isPaused = false;
+  let isHovered = false;
+
+  const scheduleRotation = () => {
+    if (isPaused || document.visibilityState !== 'visible') return;
+    window.clearTimeout(rotationTimer);
+    rotationTimer = window.setTimeout(() => {
+      const currentMessage = messages[activeIndex];
+      activeIndex = (activeIndex + 1) % messages.length;
+      const nextMessage = messages[activeIndex];
+
+      currentMessage.classList.remove('is-active');
+      currentMessage.classList.add('is-leaving');
+      nextMessage.classList.add('is-active');
+      nextMessage.classList.remove('is-leaving');
+      currentMessage.setAttribute('aria-hidden', 'true');
+      nextMessage.setAttribute('aria-hidden', 'false');
+
+      window.setTimeout(() => {
+        currentMessage.classList.remove('is-leaving');
+      }, reducedMotion.matches ? 150 : 460);
+      scheduleRotation();
+    }, rotationDelay);
   };
-  let showingCoupon = false;
+
+  const pauseRotation = () => {
+    isPaused = true;
+    window.clearTimeout(rotationTimer);
+  };
+  const resumeRotation = () => {
+    if (isHovered || document.visibilityState !== 'visible') return;
+    isPaused = false;
+    scheduleRotation();
+  };
 
   topbar.dataset.topbarRotating = 'true';
-  window.setInterval(() => {
-    topbar.classList.add('is-fading');
-    window.setTimeout(() => {
-      showingCoupon = !showingCoupon;
-      const messages = showingCoupon ? couponMessages : shippingMessages;
-      topbarFull.textContent = messages.full;
-      topbarShort.textContent = messages.short;
-      topbar.classList.remove('is-fading');
-    }, 180);
-  }, 5000);
+  topbar.addEventListener('mouseenter', () => {
+    isHovered = true;
+    pauseRotation();
+  });
+  topbar.addEventListener('mouseleave', () => {
+    isHovered = false;
+    resumeRotation();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') resumeRotation();
+    else pauseRotation();
+  });
+  scheduleRotation();
 }
 
 async function initFreeShippingMessages() {
@@ -142,13 +176,9 @@ async function initFreeShippingMessages() {
   if (!rule) return;
 
   const message = `Frete grátis em compras a partir de ${formatPrice(rule.threshold)}`;
-  const topbarFull = document.querySelector('[data-free-shipping-topbar-full]');
-  const topbarShort = document.querySelector('[data-free-shipping-topbar-short]');
-  if (topbarFull) {
-    topbarFull.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)} · Até 3x sem juros no cartão de crédito · Troca fácil em 30 dias`;
-  }
-  if (topbarShort) {
-    topbarShort.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)} · 3x sem juros`;
+  const shippingMessage = document.querySelector('[data-topbar-message="shipping"]');
+  if (shippingMessage) {
+    shippingMessage.textContent = `Frete grátis a partir de ${formatPrice(rule.threshold)}`;
   }
 
   const footerBrand = document.querySelector('.footer-col-brand');
@@ -159,24 +189,6 @@ async function initFreeShippingMessages() {
     footerBrand.append(footerMessage);
   }
 
-  const topbar = topbarFull?.closest('.topbar');
-  if (!topbar || !topbarFull || !topbarShort) return;
-
-  const coupon = await getCouponHighlight();
-  if (!coupon) return;
-
-  if (isAuthenticated()) {
-    const availableCoupons = await getAvailableCoupons();
-    const canUseCoupon = availableCoupons.some((availableCoupon) => (
-      String(availableCoupon.code).toUpperCase() === String(coupon.code).toUpperCase()
-    ));
-    if (!canUseCoupon) return;
-  }
-
-  initCouponTopbarRotation(coupon, topbar, topbarFull, topbarShort, {
-    full: topbarFull.textContent,
-    short: topbarShort.textContent,
-  });
 }
 
 function buildHeaderMarkup() {
@@ -222,8 +234,11 @@ function buildHeaderMarkup() {
 
   return `
     <div class="topbar">
-      <span class="topbar-full" data-free-shipping-topbar-full>Envio para todo o Brasil · Até 3x sem juros no cartão de crédito · Troca fácil em 30 dias</span>
-      <span class="topbar-short" data-free-shipping-topbar-short>Até 3x sem juros no cartão</span>
+      <div class="topbar-rotator" data-topbar-rotator aria-live="off">
+        <span class="topbar-message is-active" data-topbar-message="shipping" aria-hidden="false">Envio para todo o Brasil</span>
+        <span class="topbar-message" data-topbar-message="card" aria-hidden="true">Até 3x sem juros no cartão de crédito</span>
+        <span class="topbar-message" data-topbar-message="returns" aria-hidden="true">Troca fácil em 30 dias</span>
+      </div>
     </div>
     ${showVerificationWarning ? '<div class="topbar topbar--warning">Seu email ainda não foi verificado. <button type="button" data-resend-verification>Reenviar verificação</button></div>' : ''}
     <header class="site-header" data-site-header>
@@ -493,6 +508,7 @@ function initHeader() {
   if (!root) return;
 
   root.innerHTML = buildHeaderMarkup();
+  initTopbarRotation(root.querySelector('[data-topbar-rotator]'));
 
   const syncHeaderOffset = () => {
     document.body.style.setProperty('--site-header-height', `${root.offsetHeight}px`);
