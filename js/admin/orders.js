@@ -30,6 +30,41 @@ function normalizeOrderText(value) {
     .toLocaleLowerCase('pt-BR');
 }
 
+function formatPhone(digits) {
+  const value = String(digits || '');
+  if (value.length === 11) return `(${value.slice(0, 2)}) ${value.slice(2, 7)}-${value.slice(7)}`;
+  if (value.length === 10) return `(${value.slice(0, 2)}) ${value.slice(2, 6)}-${value.slice(6)}`;
+  return value;
+}
+
+function formatDocument(digits) {
+  const value = String(digits || '');
+  if (value.length === 11) return `${value.slice(0, 3)}.${value.slice(3, 6)}.${value.slice(6, 9)}-${value.slice(9)}`;
+  if (value.length === 14) return `${value.slice(0, 2)}.${value.slice(2, 5)}.${value.slice(5, 8)}/${value.slice(8, 12)}-${value.slice(12)}`;
+  return value;
+}
+
+function providerLabel(provider) {
+  return {
+    INFINITEPAY: 'InfinitePay',
+    MERCADO_PAGO: 'Mercado Pago',
+  }[provider] || '';
+}
+
+function whatsappUrl(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return [10, 11].includes(digits.length) ? `https://wa.me/55${digits}` : null;
+}
+
+function renderPaymentMethod(order, includeProvider = false) {
+  const method = order.paymentMethod ? paymentMethodLabel(order.paymentMethod) : '—';
+  const provider = includeProvider ? providerLabel(order.payment?.provider) : '';
+  const installments = Number(order.payment?.installments) > 1
+    ? `${order.payment.installments}x`
+    : '';
+  return [method, provider, installments].filter(Boolean).map(escapeHtml).join(' · ');
+}
+
 function renderAdminCustomer(order) {
   if (order.channel === 'LOCAL') {
     return order.customerName
@@ -61,9 +96,7 @@ function paymentStatusText(order) {
 }
 
 function renderAdminPayment(order) {
-  const method = order.paymentMethod
-    ? escapeHtml(paymentMethodLabel(order.paymentMethod))
-    : '—';
+  const method = renderPaymentMethod(order);
   return `<div class="admin-payment-cell"><span class="admin-payment-method">${method}</span>${paymentStatusText(order)}</div>`;
 }
 
@@ -111,6 +144,25 @@ function formatAdminOrderShipping(order, includePrice = true) {
   if (order.channel === 'LOCAL' || !order.shippingMethod) return '—';
   const description = `${escapeHtml(order.shippingMethod)} (até ${escapeHtml(applyHandlingDays(order.shippingDeadlineDays))} dias)`;
   return includePrice ? `${description} — ${formatPrice(order.shippingPrice)}` : description;
+}
+
+function renderCustomerContact(order, includeEmail = true) {
+  const phone = order.customer?.phone;
+  const email = order.customer?.email;
+  const customerDocument = order.customer?.document;
+  const phoneDigits = phone ? String(phone).replace(/\D/g, '') : '';
+  const phoneLink = whatsappUrl(phone);
+  const emailHref = email ? `mailto:${encodeURIComponent(email)}` : '';
+
+  if (!phoneDigits && (!includeEmail || !email) && !customerDocument) return '';
+
+  return `
+    <div class="admin-order-contact">
+      ${phoneDigits ? `<div class="admin-order-contact-row"><span>Celular</span><div><strong>${escapeHtml(formatPhone(phoneDigits))}</strong>${phoneLink ? `<a class="btn btn-ghost btn-sm" href="${escapeAttr(phoneLink)}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>` : ''}</div></div>` : ''}
+      ${includeEmail && email ? `<div class="admin-order-contact-row"><span>E-mail</span><a class="admin-order-contact-link" href="${escapeAttr(emailHref)}">${escapeHtml(email)}</a></div>` : ''}
+      ${customerDocument ? `<div class="admin-order-contact-row"><span>CPF/CNPJ</span><div><strong>${escapeHtml(formatDocument(customerDocument))}</strong><button type="button" class="icon-btn" data-copy-document="${escapeAttr(customerDocument)}" aria-label="Copiar CPF" title="Copiar CPF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button></div></div>` : ''}
+    </div>
+  `;
 }
 
 function renderOrderItemsList(items = []) {
@@ -175,6 +227,7 @@ function renderOrderDetailsContent(order) {
   const paymentMethod = order.paymentMethod
     ? escapeHtml(paymentMethodLabel(order.paymentMethod))
     : '—';
+  const paymentBadge = renderPaymentMethod(order, true);
 
   return `
     <div class="admin-order-detail-top">
@@ -189,7 +242,7 @@ function renderOrderDetailsContent(order) {
       </div>
       <div class="admin-order-detail-badges">
         <span class="badge ${escapeAttr(ADMIN_ORDER_STATUS_BADGE_CLASS[order.status] || '')}">${escapeHtml(ADMIN_ORDER_STATUS_LABELS[order.status] || order.status)}</span>
-        <span class="badge badge-channel-site">${paymentMethod}</span>
+        <span class="badge badge-channel-site">${paymentBadge}</span>
         ${order.bling?.blingOrderId != null ? `<span class="badge badge-channel-site">Bling #${escapeHtml(order.bling.blingOrderId)}</span>` : ''}
       </div>
     </div>
@@ -222,8 +275,8 @@ function renderOrderDetailsContent(order) {
         <div class="admin-order-detail-delivery">
           <div><span>${local ? 'Cliente' : 'Destinatário'}</span><strong>${renderAdminCustomer(order)}</strong></div>
           ${local
-            ? `<div><span>Forma de pagamento</span><strong>${paymentMethod}</strong></div>`
-            : `<div><span>Endereço</span><p>${formatAdminOrderAddress(order, true)}</p><button type="button" class="btn btn-ghost btn-sm" data-copy-address>Copiar endereço</button></div>`}
+            ? `${renderCustomerContact(order, false)}<div><span>Forma de pagamento</span><strong>${paymentMethod}</strong></div>`
+            : `${renderCustomerContact(order)}<div><span>Endereço</span><p>${formatAdminOrderAddress(order, true)}</p><button type="button" class="btn btn-ghost btn-sm" data-copy-address>Copiar endereço</button></div>`}
         </div>
       </section>
     </div>
@@ -249,16 +302,32 @@ async function copyOrderAddress(order) {
   }
 }
 
+async function copyOrderDocument(documentValue) {
+  try {
+    await navigator.clipboard.writeText(documentValue);
+    showToast('CPF/CNPJ copiado!', 'success');
+  } catch {
+    showToast('Não foi possível copiar o CPF/CNPJ', 'error');
+  }
+}
+
 function filteredAdminOrders() {
-  const query = normalizeOrderText(orderFilters.query);
+  const rawQuery = String(orderFilters.query || '').trim();
+  const query = normalizeOrderText(rawQuery);
+  const digitQuery = rawQuery.replace(/\D/g, '');
+  const isNumericQuery = /^[\d\s.\-\/()+]+$/.test(rawQuery) && digitQuery.length >= 3;
   return adminOrders.filter((order) => {
     const haystack = normalizeOrderText(`${order.id} ${orderShortId(order.id)} ${order.customerName || ''} ${order.recipientName || ''}`);
+    const contactDigits = [order.customer?.document, order.customer?.phone]
+      .map((value) => String(value || '').replace(/\D/g, ''));
+    const matchesContact = isNumericQuery
+      && contactDigits.some((value) => value.includes(digitQuery));
     const matchesStatus = orderFilters.status === 'ALL' || order.status === orderFilters.status;
     const matchesChannel = orderFilters.channel === 'ALL'
       || (orderFilters.channel === 'SITE' ? order.channel !== 'LOCAL' : order.channel === 'LOCAL');
     return matchesStatus
       && matchesChannel
-      && (!query || haystack.includes(query))
+      && (!query || haystack.includes(query) || matchesContact)
       && (!orderFilters.blingFailed || order.bling?.status === 'FAILED');
   });
 }
@@ -389,6 +458,9 @@ function openOrderDrawer(orderId) {
   document.body.classList.add('admin-order-drawer-open');
   const content = drawer.querySelector('[data-order-drawer-content]');
   content.querySelector('[data-copy-order-detail-id]').addEventListener('click', () => copyOrderId(order.id));
+  content.querySelectorAll('[data-copy-document]').forEach((button) => {
+    button.addEventListener('click', () => copyOrderDocument(button.dataset.copyDocument));
+  });
   const addressButton = content.querySelector('[data-copy-address]');
   if (addressButton) addressButton.addEventListener('click', () => copyOrderAddress(order));
   const resend = content.querySelector('[data-bling-resend]');
