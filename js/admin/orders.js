@@ -1,21 +1,70 @@
 let adminOrders = [];
+const orderPageSize = 20;
+const orderFilters = {
+  status: 'ALL',
+  channel: 'ALL',
+  query: '',
+  blingFailed: false,
+  page: 1,
+};
+let orderSearchTimer;
+let activeOrderId = null;
 
-function renderAdminPayment(order) {
-  const method = `<span class="admin-payment-method">${escapeHtml(paymentMethodLabel(order.paymentMethod))}</span>`;
-  if (order.channel === 'LOCAL') {
-    return `<div class="admin-payment-cell">${method}<span class="badge badge-paid">Pago</span></div>`;
-  }
-  const status = order.paymentStatus
-    ? `<span class="badge ${PAYMENT_STATUS_BADGE_CLASS[order.paymentStatus] || ''}">${PAYMENT_STATUS_LABELS[order.paymentStatus] || escapeHtml(order.paymentStatus)}</span>`
-    : '<span class="badge badge-pending">Não iniciado</span>';
-  return `<div class="admin-payment-cell">${method}${status}</div>`;
+function orderShortId(id) {
+  return String(id || '').slice(0, 8);
+}
+
+function orderDate(value, withTime = true) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  if (withTime) return date.toLocaleString('pt-BR');
+  const day = date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const time = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `${day} · ${time}`;
+}
+
+function normalizeOrderText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR');
 }
 
 function renderAdminCustomer(order) {
   if (order.channel === 'LOCAL') {
-    return order.customerName ? escapeHtml(order.customerName) : '<span class="admin-customer-anonymous">Venda anônima</span>';
+    return order.customerName
+      ? escapeHtml(order.customerName)
+      : '<span class="admin-customer-anonymous">Venda anônima</span>';
   }
   return order.recipientName ? escapeHtml(order.recipientName) : '—';
+}
+
+function paymentStatusText(order) {
+  if (order.channel === 'LOCAL') {
+    return '<span class="admin-payment-status admin-payment-status--approved">Pago</span>';
+  }
+  if (order.status === 'CANCELLED' && order.paymentStatus !== 'approved') {
+    return '<span class="admin-payment-status admin-payment-status--muted">Não pago</span>';
+  }
+  if (!order.paymentStatus) {
+    return '<span class="admin-payment-status admin-payment-status--muted">Não iniciado</span>';
+  }
+
+  const status = order.paymentStatus;
+  const tone = status === 'approved'
+    ? 'approved'
+    : ['rejected', 'cancelled'].includes(status)
+      ? 'rejected'
+      : 'waiting';
+  const label = PAYMENT_STATUS_LABELS[status] || status;
+  return `<span class="admin-payment-status admin-payment-status--${tone}">${escapeHtml(label)}</span>`;
+}
+
+function renderAdminPayment(order) {
+  const method = order.paymentMethod
+    ? escapeHtml(paymentMethodLabel(order.paymentMethod))
+    : '—';
+  return `<div class="admin-payment-cell"><span class="admin-payment-method">${method}</span>${paymentStatusText(order)}</div>`;
 }
 
 function canResendOrderToBling(order) {
@@ -28,135 +77,157 @@ function renderBlingResendButton(order) {
   return `<button class="btn btn-ghost btn-sm bling-resend-btn" type="button" data-bling-resend="${escapeAttr(order.id)}">Reenviar</button>`;
 }
 
-function renderBlingTableCell(order) {
-  if (order.bling?.status == null && ['PENDING', 'CANCELLED'].includes(order.status)) return '—';
-
-  return `
-    <div class="bling-status-cell">
-      ${renderBlingStatusBadge(order.bling)}
-      ${order.bling?.status === 'SENT' && order.bling.blingOrderId != null
-        ? `<small>#${escapeHtml(order.bling.blingOrderId)}</small>`
-        : ''}
-      ${renderBlingResendButton(order)}
-    </div>
-  `;
+function renderBlingIndicator(order) {
+  if (order.bling?.status === 'FAILED') {
+    return `<div class="admin-bling-cell"><span class="admin-bling-indicator admin-bling-indicator--failed">● Falhou</span>${renderBlingResendButton(order)}</div>`;
+  }
+  if (order.bling?.status === 'SENT') {
+    return '<div class="admin-bling-cell"><span class="admin-bling-indicator admin-bling-indicator--sent">● Enviado</span></div>';
+  }
+  if (['PENDING', 'CANCELLED'].includes(order.status)) {
+    return '<span class="admin-bling-indicator admin-bling-indicator--none">—</span>';
+  }
+  return `<div class="admin-bling-cell"><span class="admin-bling-indicator admin-bling-indicator--none">—</span>${renderBlingResendButton(order)}</div>`;
 }
 
-function renderBlingDetails(bling) {
-  if (!bling) return '';
-
-  const syncedDate = bling.syncedAt ? new Date(bling.syncedAt) : null;
-  const syncedAt = syncedDate && !Number.isNaN(syncedDate.getTime())
-    ? syncedDate.toLocaleString('pt-BR')
+function formatAdminOrderAddress(order, multiline = false) {
+  if (order.channel === 'LOCAL' || !order.recipientStreet) return '—';
+  const complement = order.recipientComplement
+    ? `, ${escapeHtml(order.recipientComplement)}`
     : '';
+  const street = `${escapeHtml(order.recipientStreet)}, ${escapeHtml(order.recipientNumber)}${complement} — ${escapeHtml(order.recipientNeighborhood)}`;
+  const city = `${escapeHtml(order.recipientCity)}/${escapeHtml(order.recipientState)} — CEP ${escapeHtml(order.recipientCep)}`;
+  return multiline ? `${street}<br>${city}` : `${street}, ${city}`;
+}
 
+function addressPlainText(order) {
+  const street = order.recipientStreet
+    && `${order.recipientStreet}, ${order.recipientNumber}${order.recipientComplement ? `, ${order.recipientComplement}` : ''} — ${order.recipientNeighborhood}`;
+  const city = `${order.recipientCity}/${order.recipientState} — CEP ${order.recipientCep}`;
+  return [street, city].filter(Boolean).join('\n');
+}
+
+function formatAdminOrderShipping(order, includePrice = true) {
+  if (order.channel === 'LOCAL' || !order.shippingMethod) return '—';
+  const description = `${escapeHtml(order.shippingMethod)} (até ${escapeHtml(applyHandlingDays(order.shippingDeadlineDays))} dias)`;
+  return includePrice ? `${description} — ${formatPrice(order.shippingPrice)}` : description;
+}
+
+function renderOrderItemsList(items = []) {
+  return items.map((item) => {
+    const variant = variantDescription(item);
+    const codes = [
+      item.sku ? `SKU: ${escapeHtml(item.sku)}` : '',
+      item.gtin ? `EAN: ${escapeHtml(item.gtin)}` : '',
+    ].filter(Boolean);
+    const subtotal = Number(item.quantity) * Number(item.unitPrice);
+    const hasDifferentListPrice = item.listUnitPrice != null
+      && Math.round(Number(item.listUnitPrice) * 100) !== Math.round(Number(item.unitPrice) * 100);
+    const unitPrice = hasDifferentListPrice
+      ? `${formatPrice(item.unitPrice)} <span class="admin-order-detail-list-price">(tabela ${formatPrice(item.listUnitPrice)})</span>`
+      : formatPrice(item.unitPrice);
+
+    return `
+      <div class="admin-order-detail-item">
+        <div class="admin-order-detail-item-info">
+          <span class="admin-order-detail-item-name">${escapeHtml(item.productName)}</span>
+          ${variant ? `<span class="admin-order-detail-item-variant">${escapeHtml(variant)}</span>` : ''}
+          ${codes.length ? `<span class="admin-order-detail-item-codes">${codes.join(' · ')}</span>` : ''}
+        </div>
+        <div class="admin-order-detail-item-price">
+          <span>${escapeHtml(item.quantity)}x ${unitPrice}</span>
+          <strong>${formatPrice(subtotal)}</strong>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderBlingDetails(bling, order) {
+  if (!bling) return '';
+  const synced = bling.syncedAt ? orderDate(bling.syncedAt) : '';
   return `
     <section class="admin-order-detail-section admin-order-detail-bling">
-      <h4 class="admin-order-detail-section-title">Bling</h4>
+      <div class="admin-order-detail-section-heading">
+        <h4 class="admin-order-detail-section-title">Bling</h4>
+        ${order ? renderBlingResendButton(order) : ''}
+      </div>
       <dl class="admin-order-detail-data">
         <div><dt>Status</dt><dd>${renderBlingStatusBadge(bling)}</dd></div>
         ${bling.blingOrderId != null ? `<div><dt>Pedido no Bling</dt><dd>#${escapeHtml(bling.blingOrderId)}</dd></div>` : ''}
         <div><dt>Tentativas</dt><dd>${escapeHtml(bling.attempts ?? 0)}</dd></div>
-        ${syncedAt ? `<div><dt>Data de envio</dt><dd>${escapeHtml(syncedAt)}</dd></div>` : ''}
+        ${synced ? `<div><dt>Data de envio</dt><dd>${escapeHtml(synced)}</dd></div>` : ''}
         ${bling.error ? `<div><dt>Erro</dt><dd>${escapeHtml(bling.error)}</dd></div>` : ''}
       </dl>
     </section>
   `;
 }
 
-function formatAdminOrderAddress(order, multiline = false) {
-  if (order.channel === 'LOCAL') return '—';
-  if (!order.recipientStreet) return '—';
-  const complement = order.recipientComplement ? `, ${escapeHtml(order.recipientComplement)}` : '';
-  const streetLine = `${escapeHtml(order.recipientStreet)}, ${escapeHtml(order.recipientNumber)}${complement} — ${escapeHtml(order.recipientNeighborhood)}`;
-  const cityLine = `${escapeHtml(order.recipientCity)}/${escapeHtml(order.recipientState)} — CEP ${escapeHtml(order.recipientCep)}`;
-  return multiline ? `${streetLine}<br>${cityLine}` : `${streetLine}, ${cityLine}`;
-}
-
-function formatAdminOrderShipping(order, includePrice = true) {
-  if (order.channel === 'LOCAL') return '—';
-  if (!order.shippingMethod) return '—';
-  const description = `${escapeHtml(order.shippingMethod)} (até ${applyHandlingDays(order.shippingDeadlineDays)} dias)`;
-  return includePrice ? `${description} — ${formatPrice(order.shippingPrice)}` : description;
-}
-
-function renderOrderItemsList(items) {
-  return items
-    .map((item) => {
-      const variantLabel = variantDescription(item);
-      const codes = [
-        item.sku ? `SKU: ${escapeHtml(item.sku)}` : '',
-        item.gtin ? `EAN: ${escapeHtml(item.gtin)}` : '',
-      ].filter(Boolean);
-      const subtotal = Number(item.quantity) * Number(item.unitPrice);
-      const hasDifferentListPrice = item.listUnitPrice != null
-        && Math.round(Number(item.listUnitPrice) * 100) !== Math.round(Number(item.unitPrice) * 100);
-      const unitPrice = hasDifferentListPrice
-        ? `${formatPrice(item.unitPrice)} <span class="admin-order-detail-list-price">(tabela ${formatPrice(item.listUnitPrice)})</span>`
-        : formatPrice(item.unitPrice);
-
-      return `
-        <div class="admin-order-detail-item">
-          <div class="admin-order-detail-item-info">
-            <span class="admin-order-detail-item-name">${escapeHtml(item.productName)}</span>
-            ${variantLabel ? `<span class="admin-order-detail-item-variant">${escapeHtml(variantLabel)}</span>` : ''}
-            ${codes.length ? `<span class="admin-order-detail-item-codes">${codes.join(' · ')}</span>` : ''}
-          </div>
-          <div class="admin-order-detail-item-price">
-            <span>${escapeHtml(item.quantity)}x ${unitPrice}</span>
-            <strong>${formatPrice(subtotal)}</strong>
-          </div>
-        </div>
-      `;
-    })
-    .join('');
-}
-
 function renderOrderDetailsContent(order) {
-  const itemCount = order.items.reduce((total, item) => total + Number(item.quantity), 0);
-  const itemsSubtotal = order.items.reduce(
-    (total, item) => total + Number(item.quantity) * Number(item.unitPrice),
+  const itemCount = (order.items || []).reduce((sum, item) => sum + Number(item.quantity), 0);
+  const subtotal = (order.items || []).reduce(
+    (sum, item) => sum + Number(item.quantity) * Number(item.unitPrice),
     0
   );
-  const discountAmount = Number(order.discountAmount);
-  const isLocal = order.channel === 'LOCAL';
+  const discount = Number(order.discountAmount);
+  const local = order.channel === 'LOCAL';
+  const itemLabel = itemCount === 1 ? 'Item' : 'Itens';
+  const paymentMethod = order.paymentMethod
+    ? escapeHtml(paymentMethodLabel(order.paymentMethod))
+    : '—';
 
   return `
-    <div class="admin-order-detail-summary">
-      <div class="admin-order-detail-heading">
+    <div class="admin-order-detail-top">
+      <div>
         <div class="admin-order-detail-title-row">
-          <strong>Pedido #${escapeHtml(order.id.slice(0, 8))}</strong>
-          <button type="button" class="btn btn-ghost btn-sm admin-order-detail-copy" data-copy-order-detail-id>Copiar ID</button>
+          <strong>Pedido #${escapeHtml(orderShortId(order.id))}</strong>
+          <button type="button" class="icon-btn" data-copy-order-detail-id aria-label="Copiar ID completo" title="Copiar ID completo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
         </div>
-        <span class="admin-order-detail-date">${new Date(order.createdAt).toLocaleString('pt-BR')}</span>
+        <span class="admin-order-detail-date">${escapeHtml(orderDate(order.createdAt))} · ${local ? 'Balcão' : 'Site'}</span>
       </div>
       <div class="admin-order-detail-badges">
-        <span class="badge ${ADMIN_ORDER_STATUS_BADGE_CLASS[order.status] || ''}">${ADMIN_ORDER_STATUS_LABELS[order.status] || escapeHtml(order.status)}</span>
-        ${renderChannelBadge(order.channel)}
-        ${renderAdminPayment(order)}
+        <span class="badge ${escapeAttr(ADMIN_ORDER_STATUS_BADGE_CLASS[order.status] || '')}">${escapeHtml(ADMIN_ORDER_STATUS_LABELS[order.status] || order.status)}</span>
+        <span class="badge badge-channel-site">${paymentMethod}</span>
+        ${order.bling?.blingOrderId != null ? `<span class="badge badge-channel-site">Bling #${escapeHtml(order.bling.blingOrderId)}</span>` : ''}
       </div>
     </div>
 
+    <section class="admin-order-status-box">
+      <div><h4 class="admin-order-detail-section-title">Status do pedido</h4><p>Atualize o andamento desta venda</p></div>
+      <div class="admin-order-status-actions">
+        <select class="form-control" data-drawer-status>${Object.entries(ADMIN_ORDER_STATUS_LABELS).map(([value, label]) => `<option value="${escapeAttr(value)}"${value === order.status ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select>
+        <button class="btn btn-primary" type="button" data-save-order-status>Salvar</button>
+      </div>
+    </section>
+
     <section class="admin-order-detail-section admin-order-detail-items">
-      <h4 class="admin-order-detail-section-title">Itens (${itemCount})</h4>
-      <div class="admin-order-detail-item-list">${renderOrderItemsList(order.items)}</div>
+      <h4 class="admin-order-detail-section-title">${itemLabel} (${itemCount})</h4>
+      <div class="admin-order-detail-item-list">${renderOrderItemsList(order.items || [])}</div>
     </section>
 
     <div class="admin-order-detail-grid">
       <section class="admin-order-detail-section">
         <h4 class="admin-order-detail-section-title">Resumo</h4>
         <dl class="admin-order-detail-receipt">
-          <div><dt>Subtotal dos itens</dt><dd>${formatPrice(itemsSubtotal)}</dd></div>
-          ${discountAmount > 0 ? `<div><dt>Desconto${order.couponCode ? ` (${escapeHtml(order.couponCode)})` : ''}</dt><dd>− ${formatPrice(discountAmount)}</dd></div>` : ''}
-          ${isLocal ? '' : `<div><dt>Frete <span>${formatAdminOrderShipping(order, false)}</span></dt><dd>${formatPrice(order.shippingPrice)}</dd></div>`}
+          <div><dt>Subtotal dos itens</dt><dd>${formatPrice(subtotal)}</dd></div>
+          ${discount > 0 ? `<div><dt>Desconto${order.couponCode ? ` (${escapeHtml(order.couponCode)})` : ''}</dt><dd>− ${formatPrice(discount)}</dd></div>` : ''}
+          ${local ? '' : `<div><dt>Frete <span>${formatAdminOrderShipping(order, false)}</span></dt><dd>${formatPrice(order.shippingPrice)}</dd></div>`}
           <div class="admin-order-detail-total"><dt>Total</dt><dd>${formatPrice(order.total)}</dd></div>
         </dl>
       </section>
-
-      ${isLocal ? `<section class="admin-order-detail-section"><h4 class="admin-order-detail-section-title">Venda no balcão</h4><div class="admin-order-detail-delivery"><div><span>Cliente</span><strong>${order.customerName ? escapeHtml(order.customerName) : 'Venda anônima'}</strong></div><div><span>Forma de pagamento</span><strong>${escapeHtml(paymentMethodLabel(order.paymentMethod))}</strong></div></div></section>` : `<section class="admin-order-detail-section"><h4 class="admin-order-detail-section-title">Entrega</h4><div class="admin-order-detail-delivery"><div><span>Destinatário</span><strong>${escapeHtml(order.recipientName)}</strong></div><div><span>Endereço</span><p>${formatAdminOrderAddress(order, true)}</p></div></div></section>`}
+      <section class="admin-order-detail-section">
+        <h4 class="admin-order-detail-section-title">${local ? 'Venda no balcão' : 'Cliente e entrega'}</h4>
+        <div class="admin-order-detail-delivery">
+          <div><span>${local ? 'Cliente' : 'Destinatário'}</span><strong>${renderAdminCustomer(order)}</strong></div>
+          ${local
+            ? `<div><span>Forma de pagamento</span><strong>${paymentMethod}</strong></div>`
+            : `<div><span>Endereço</span><p>${formatAdminOrderAddress(order, true)}</p><button type="button" class="btn btn-ghost btn-sm" data-copy-address>Copiar endereço</button></div>`}
+        </div>
+      </section>
     </div>
-
-    ${renderBlingDetails(order.bling)}
+    ${renderBlingDetails(order.bling, order)}
   `;
 }
 
@@ -169,162 +240,276 @@ async function copyOrderId(orderId) {
   }
 }
 
-function renderOrderIdCell(orderId, expanded = false) {
-  const escapedOrderId = escapeHtml(orderId);
-  const orderIdAttr = escapeAttr(orderId);
-  if (!expanded) {
-    return `<button type="button" class="id-toggle" data-id-toggle="${orderIdAttr}">${escapeHtml(orderId.slice(0, 8))}...</button>`;
+async function copyOrderAddress(order) {
+  try {
+    await navigator.clipboard.writeText(addressPlainText(order));
+    showToast('Endereço copiado!', 'success');
+  } catch {
+    showToast('Não foi possível copiar o endereço', 'error');
   }
-
-  return `
-    <div class="order-id-cell">
-      <span class="id-full">${escapedOrderId}</span>
-      <button type="button" class="icon-btn" data-copy-id="${orderIdAttr}" title="Copiar ID completo" aria-label="Copiar ID completo">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-      </button>
-      <button type="button" class="id-toggle" data-id-toggle="${orderIdAttr}" title="Recolher">▲</button>
-    </div>
-  `;
 }
 
-function attachOrderIdCellListeners(cell, orderId, expanded) {
-  cell.querySelector('[data-id-toggle]').addEventListener('click', () => {
-    cell.innerHTML = renderOrderIdCell(orderId, !expanded);
-    attachOrderIdCellListeners(cell, orderId, !expanded);
+function filteredAdminOrders() {
+  const query = normalizeOrderText(orderFilters.query);
+  return adminOrders.filter((order) => {
+    const haystack = normalizeOrderText(`${order.id} ${orderShortId(order.id)} ${order.customerName || ''} ${order.recipientName || ''}`);
+    const matchesStatus = orderFilters.status === 'ALL' || order.status === orderFilters.status;
+    const matchesChannel = orderFilters.channel === 'ALL'
+      || (orderFilters.channel === 'SITE' ? order.channel !== 'LOCAL' : order.channel === 'LOCAL');
+    return matchesStatus
+      && matchesChannel
+      && (!query || haystack.includes(query))
+      && (!orderFilters.blingFailed || order.bling?.status === 'FAILED');
   });
+}
 
-  const copyButton = cell.querySelector('[data-copy-id]');
-  if (copyButton) {
-    copyButton.addEventListener('click', async (event) => {
-      event.stopPropagation();
-      await copyOrderId(orderId);
+function renderStatusFilters() {
+  const container = document.querySelector('[data-order-status-filters]');
+  const selectedStatus = orderFilters.status;
+  orderFilters.status = 'ALL';
+  const visible = filteredAdminOrders();
+  orderFilters.status = selectedStatus;
+  const statuses = [['ALL', 'Todos'], ...Object.entries(ADMIN_ORDER_STATUS_LABELS)];
+
+  container.innerHTML = statuses.map(([value, label]) => {
+    const count = value === 'ALL' ? visible.length : visible.filter((order) => order.status === value).length;
+    return `<button type="button" class="admin-order-status-pill${orderFilters.status === value ? ' is-active' : ''}" data-order-status="${escapeAttr(value)}" aria-pressed="${orderFilters.status === value}">${escapeHtml(label)} <span>${count}</span></button>`;
+  }).join('');
+
+  container.querySelectorAll('[data-order-status]').forEach((button) => {
+    button.addEventListener('click', () => {
+      orderFilters.status = button.dataset.orderStatus;
+      orderFilters.page = 1;
+      renderOrdersView();
     });
-  }
+  });
 }
 
 function renderAdminOrdersTable(orders) {
   const tbody = document.querySelector('[data-admin-orders-tbody]');
-
+  const empty = document.querySelector('[data-order-empty]');
   if (!orders.length) {
-    tbody.innerHTML = '<tr><td colspan="12"><div class="empty-state">Nenhum pedido encontrado nesta conta.</div></td></tr>';
+    tbody.innerHTML = '';
+    empty.hidden = false;
+    empty.innerHTML = '<p>Nenhum pedido encontrado com esses filtros.</p><button class="btn btn-ghost" type="button" data-clear-order-filters>Limpar filtros</button>';
+    empty.querySelector('button').addEventListener('click', clearOrderFilters);
     return;
   }
 
-  tbody.innerHTML = orders
-    .map(
-      (order) => `
-        <tr>
-          <td>${renderOrderIdCell(order.id, false)}</td>
-          <td>${new Date(order.createdAt).toLocaleDateString('pt-BR')}</td>
-          <td><span class="badge ${ADMIN_ORDER_STATUS_BADGE_CLASS[order.status] || ''}">${ADMIN_ORDER_STATUS_LABELS[order.status] || escapeHtml(order.status)}</span></td>
-          <td>${renderChannelBadge(order.channel)}</td>
-          <td>${renderAdminCustomer(order)}</td>
-          <td>${renderAdminPayment(order)}</td>
-          <td>${renderBlingTableCell(order)}</td>
-          <td>${formatPrice(order.total)}</td>
-          <td>${order.items.length}</td>
-          <td>${formatAdminOrderAddress(order)}</td>
-          <td>${formatAdminOrderShipping(order)}</td>
-          <td>
-            <button class="icon-btn" type="button" data-view-order="${escapeAttr(order.id)}" title="Ver detalhes do pedido" aria-label="Ver detalhes do pedido">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-          </td>
-        </tr>
-      `
-    )
-    .join('');
+  empty.hidden = true;
+  tbody.innerHTML = orders.map((order) => {
+    const itemCount = (order.items || []).reduce((sum, item) => sum + Number(item.quantity), 0);
+    const itemLabel = itemCount === 1 ? 'item' : 'itens';
+    return `
+      <tr class="admin-order-row" tabindex="0" data-view-order="${escapeAttr(order.id)}">
+        <td><div class="admin-order-id">#${escapeHtml(orderShortId(order.id))}</div><small>${escapeHtml(orderDate(order.createdAt, false))}</small></td>
+        <td><strong>${renderAdminCustomer(order)}</strong><small>${order.channel === 'LOCAL' ? 'Balcão' : `Site · ${escapeHtml(order.shippingMethod || 'Entrega')}`}</small></td>
+        <td><span class="badge ${escapeAttr(ADMIN_ORDER_STATUS_BADGE_CLASS[order.status] || '')}">${escapeHtml(ADMIN_ORDER_STATUS_LABELS[order.status] || order.status)}</span></td>
+        <td>${renderAdminPayment(order)}</td>
+        <td>${renderBlingIndicator(order)}</td>
+        <td class="admin-order-total"><strong>${formatPrice(order.total)}</strong><small>${escapeHtml(itemCount)} ${itemLabel}</small></td>
+        <td><button class="icon-btn admin-order-chevron" type="button" data-view-order-button="${escapeAttr(order.id)}" aria-label="Ver pedido ${escapeAttr(orderShortId(order.id))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button></td>
+      </tr>
+    `;
+  }).join('');
 
-  tbody.querySelectorAll('[data-id-toggle]').forEach((button) => {
-    const cell = button.closest('td');
-    attachOrderIdCellListeners(cell, button.dataset.idToggle, false);
-  });
-
-  tbody.querySelectorAll('[data-view-order]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const order = orders.find((o) => o.id === btn.dataset.viewOrder);
-      const modal = openModal({
-        title: 'Detalhes do Pedido',
-        content: renderOrderDetailsContent(order),
-        showFooter: false,
-        size: 'wide',
-      });
-      modal.querySelector('[data-copy-order-detail-id]').addEventListener('click', () => copyOrderId(order.id));
+  tbody.querySelectorAll('[data-view-order]').forEach((row) => {
+    const open = () => openOrderDrawer(row.dataset.viewOrder);
+    row.addEventListener('click', (event) => {
+      if (!event.target.closest('[data-bling-resend]')) open();
+    });
+    row.addEventListener('keydown', (event) => {
+      if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('button')) {
+        event.preventDefault();
+        open();
+      }
     });
   });
-
   tbody.querySelectorAll('[data-bling-resend]').forEach((button) => {
-    button.addEventListener('click', () => resendOrderToBling(button));
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      resendOrderToBling(button);
+    });
   });
+  tbody.querySelectorAll('[data-view-order-button]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openOrderDrawer(button.dataset.viewOrderButton);
+    });
+  });
+}
+
+function renderOrdersView() {
+  renderStatusFilters();
+  const filtered = filteredAdminOrders();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / orderPageSize));
+  orderFilters.page = Math.min(orderFilters.page, totalPages);
+  const start = (orderFilters.page - 1) * orderPageSize;
+  renderAdminOrdersTable(filtered.slice(start, start + orderPageSize));
+  const label = filtered.length
+    ? `Mostrando ${start + 1}–${Math.min(start + orderPageSize, filtered.length)} de ${filtered.length} pedidos`
+    : 'Mostrando 0–0 de 0 pedidos';
+  document.querySelector('[data-order-pagination-label]').textContent = label;
+  document.querySelector('[data-order-prev]').disabled = orderFilters.page <= 1;
+  document.querySelector('[data-order-next]').disabled = orderFilters.page >= totalPages;
+  const failed = adminOrders.filter((order) => order.bling?.status === 'FAILED').length;
+  const blingButton = document.querySelector('[data-order-bling-filter]');
+  blingButton.hidden = failed === 0;
+  blingButton.textContent = `Bling com falha · ${failed}`;
+  blingButton.classList.toggle('is-active', orderFilters.blingFailed);
+  blingButton.setAttribute('aria-pressed', String(orderFilters.blingFailed));
+}
+
+function clearOrderFilters() {
+  orderFilters.status = 'ALL';
+  orderFilters.channel = 'ALL';
+  orderFilters.query = '';
+  orderFilters.blingFailed = false;
+  orderFilters.page = 1;
+  document.querySelector('[data-order-search]').value = '';
+  document.querySelector('[data-order-channel]').value = 'ALL';
+  renderOrdersView();
+}
+
+function openOrderDrawer(orderId) {
+  const order = adminOrders.find((item) => item.id === orderId);
+  if (!order) return;
+  activeOrderId = orderId;
+  let drawer = document.querySelector('[data-order-drawer]');
+  if (!drawer) {
+    drawer = document.createElement('div');
+    drawer.className = 'admin-order-drawer-layer';
+    drawer.dataset.orderDrawer = '';
+    drawer.innerHTML = '<div class="admin-order-drawer-overlay" data-close-order-drawer></div><aside class="admin-order-drawer" role="dialog" aria-modal="true" aria-labelledby="admin-order-drawer-title"><div class="admin-order-drawer-head"><h2 id="admin-order-drawer-title">Detalhes do pedido</h2><button type="button" class="icon-btn" data-close-order-drawer aria-label="Fechar detalhes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="admin-order-drawer-content" data-order-drawer-content></div></aside>';
+    document.body.appendChild(drawer);
+    drawer.querySelectorAll('[data-close-order-drawer]').forEach((button) => button.addEventListener('click', closeOrderDrawer));
+  }
+  drawer.querySelector('[data-order-drawer-content]').innerHTML = renderOrderDetailsContent(order);
+  drawer.classList.add('is-open');
+  document.body.classList.add('admin-order-drawer-open');
+  const content = drawer.querySelector('[data-order-drawer-content]');
+  content.querySelector('[data-copy-order-detail-id]').addEventListener('click', () => copyOrderId(order.id));
+  const addressButton = content.querySelector('[data-copy-address]');
+  if (addressButton) addressButton.addEventListener('click', () => copyOrderAddress(order));
+  const resend = content.querySelector('[data-bling-resend]');
+  if (resend) resend.addEventListener('click', (event) => { event.stopPropagation(); resendOrderToBling(resend); });
+  content.querySelector('[data-save-order-status]').addEventListener('click', () => saveOrderStatus(order, content));
+  requestAnimationFrame(() => drawer.querySelector('.admin-order-drawer-head button').focus());
+}
+
+function closeOrderDrawer() {
+  const drawer = document.querySelector('[data-order-drawer]');
+  if (!drawer) return;
+  drawer.classList.remove('is-open');
+  document.body.classList.remove('admin-order-drawer-open');
+  const row = document.querySelector(`[data-view-order="${CSS.escape(activeOrderId || '')}"]`);
+  if (row) row.focus();
+  activeOrderId = null;
+}
+
+async function saveOrderStatus(order, content) {
+  const button = content.querySelector('[data-save-order-status]');
+  const status = content.querySelector('[data-drawer-status]').value;
+  const original = button.textContent;
+  button.disabled = true;
+  button.innerHTML = '<span class="spinner"></span>';
+  try {
+    const updated = await apiPut(`/orders/${encodeURIComponent(order.id)}/status`, status);
+    const nextOrder = updated && updated.id ? updated : { ...order, status };
+    adminOrders = adminOrders.map((item) => item.id === order.id
+      ? { ...item, ...nextOrder, status: nextOrder.status || status }
+      : item);
+    showToast('Status do pedido atualizado com sucesso', 'success');
+    renderOrdersView();
+    openOrderDrawer(order.id);
+  } catch (error) {
+    showToast(error.message || 'Não foi possível atualizar o status', 'error');
+    button.disabled = false;
+    button.textContent = original;
+  }
 }
 
 async function resendOrderToBling(button) {
   const orderId = button.dataset.blingResend;
-  const originalText = button.textContent;
   button.disabled = true;
   button.innerHTML = '<span class="spinner"></span>';
-
   try {
-    const updatedOrder = await apiPost(`/orders/admin/${encodeURIComponent(orderId)}/bling/resend`);
-    adminOrders = adminOrders.map((order) => (
-      order.id === updatedOrder.id ? updatedOrder : order
-    ));
-    renderAdminOrdersTable(adminOrders);
-
-    if (updatedOrder.bling?.status === 'SENT') {
-      showToast('Pedido enviado ao Bling', 'success');
-    } else if (updatedOrder.bling?.status === 'FAILED') {
-      showToast(`Falha ao enviar ao Bling: ${updatedOrder.bling.error || 'Erro desconhecido'}`, 'error');
-    }
+    const updated = await apiPost(`/orders/admin/${encodeURIComponent(orderId)}/bling/resend`);
+    adminOrders = adminOrders.map((order) => order.id === updated.id ? updated : order);
+    renderOrdersView();
+    if (activeOrderId === updated.id) openOrderDrawer(updated.id);
+    const success = updated.bling?.status === 'SENT';
+    showToast(success ? 'Pedido enviado ao Bling' : `Falha ao enviar ao Bling: ${updated.bling?.error || 'Erro desconhecido'}`, success ? 'success' : 'error');
   } catch (error) {
     showToast(error.message || 'Não foi possível reenviar o pedido ao Bling', 'error');
     button.disabled = false;
-    button.textContent = originalText;
+    button.textContent = 'Reenviar';
   }
+}
+
+function initOrderFilters() {
+  document.querySelector('[data-order-search]').addEventListener('input', (event) => {
+    clearTimeout(orderSearchTimer);
+    orderSearchTimer = setTimeout(() => {
+      orderFilters.query = event.target.value.trim();
+      orderFilters.page = 1;
+      renderOrdersView();
+    }, 250);
+  });
+  document.querySelector('[data-order-channel]').addEventListener('change', (event) => {
+    orderFilters.channel = event.target.value;
+    orderFilters.page = 1;
+    renderOrdersView();
+  });
+  document.querySelector('[data-order-bling-filter]').addEventListener('click', () => {
+    orderFilters.blingFailed = !orderFilters.blingFailed;
+    orderFilters.page = 1;
+    renderOrdersView();
+  });
+  document.querySelector('[data-order-prev]').addEventListener('click', () => {
+    orderFilters.page -= 1;
+    renderOrdersView();
+  });
+  document.querySelector('[data-order-next]').addEventListener('click', () => {
+    orderFilters.page += 1;
+    renderOrdersView();
+  });
+  document.addEventListener('keydown', (event) => {
+    const drawer = document.querySelector('[data-order-drawer].is-open');
+    if (!drawer) return;
+    if (event.key === 'Escape') closeOrderDrawer();
+    if (event.key === 'Tab') {
+      const focusable = [...drawer.querySelectorAll('button, select, input, [tabindex]:not([tabindex="-1"])')]
+        .filter((item) => !item.disabled);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
 }
 
 async function loadAdminOrders() {
   const tbody = document.querySelector('[data-admin-orders-tbody]');
   try {
     const response = await apiGet('/orders/admin?page=0&size=1000&sort=createdAt,desc');
-    adminOrders = response.content;
-    renderAdminOrdersTable(adminOrders);
+    adminOrders = response.content || [];
+    renderOrdersView();
   } catch (error) {
-    tbody.innerHTML = '<tr><td colspan="12"><div class="empty-state">Não foi possível carregar os pedidos.</div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Não foi possível carregar os pedidos.</div></td></tr>';
     showToast(error.message || 'Erro ao carregar pedidos', 'error');
   }
 }
 
-function initUpdateStatusForm() {
-  const form = document.querySelector('[data-update-status-form]');
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-
-    const orderId = document.getElementById('order-id-input').value.trim();
-    const status = document.getElementById('order-status-select').value;
-    const button = form.querySelector('button[type="submit"]');
-
-    button.disabled = true;
-    const originalText = button.textContent;
-    button.innerHTML = '<span class="spinner"></span>';
-
-    try {
-      await apiPut(`/orders/${orderId}/status`, status);
-      showToast('Status do pedido atualizado com sucesso', 'success');
-      form.reset();
-      await loadAdminOrders();
-    } catch (error) {
-      showToast(error.message || 'Não foi possível atualizar o status', 'error');
-    } finally {
-      button.disabled = false;
-      button.textContent = originalText;
-    }
-  });
-}
-
 async function initAdminOrdersPage() {
   if (!requireAdmin()) return;
-  initUpdateStatusForm();
+  initOrderFilters();
   await loadAdminOrders();
 }
 
