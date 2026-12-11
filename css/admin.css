@@ -2197,6 +2197,38 @@
   justify-self: start;
   margin-top: 6px;
 }
+.admin-order-contact {
+  display: grid;
+  gap: var(--space-sm);
+}
+.admin-order-contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+.admin-order-contact-row > span {
+  flex-shrink: 0;
+}
+.admin-order-contact-row > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.admin-order-contact-row strong,
+.admin-order-contact-link {
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.admin-order-contact-link {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+.admin-order-contact .icon-btn {
+  flex-shrink: 0;
+}
 .admin-order-detail-section-heading {
   display: flex;
   align-items: center;
