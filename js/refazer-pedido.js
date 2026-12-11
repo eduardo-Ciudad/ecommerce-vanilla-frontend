@@ -90,7 +90,7 @@ function renderReorderSuccess(data) {
       ${hasItems ? `<ul class="reorder-items">${items.map(renderReorderItem).join('')}</ul>` : ''}
       ${unavailable}
       ${action}
-      ${hasItems ? `<p class="reorder-payment-note">Pix ou cartão em até 6x · Dúvidas? <a href="${REORDER_WHATSAPP}" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a></p>` : ''}
+    ${hasItems ? `<p class="reorder-payment-note">Pix ou cartão · cartão em até 3x sem juros · Dúvidas? <a href="${REORDER_WHATSAPP}" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a></p>` : ''}
     </div>
   `;
 }
