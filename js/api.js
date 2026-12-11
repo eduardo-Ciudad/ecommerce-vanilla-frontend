@@ -857,7 +857,7 @@ function productCardQuickAddMarkup(product, productUrl) {
 function buildProductCard(product, rootPath = '') {
   const price = lowestVariantPrice(product);
   const priceLabel = price === null ? 'Indisponível' : formatPrice(price);
-  const installmentLabel = price !== null ? 'em até 6x no cartão' : '';
+  const installmentLabel = price !== null ? 'em até 3x sem juros no cartão' : '';
   const productBrand = getProductBrand(product);
   const imageContent = product.imageUrl
     ? `<img class="product-card-image-primary" src="${escapeAttr(product.imageUrl)}" alt="${escapeAttr(product.name)}" loading="lazy" decoding="async" />`
