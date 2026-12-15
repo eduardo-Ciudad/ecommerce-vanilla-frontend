@@ -20,6 +20,75 @@ function productDetailUrl(productId) {
   return `produto.html?id=${encodeURIComponent(productId)}`;
 }
 
+function productSyncSummary(result) {
+  const variantsSynced = Number(result.variantsSynced) || 0;
+  const variantsZeroed = Number(result.variantsZeroed) || 0;
+  const variantsFailed = Number(result.variantsFailed) || 0;
+  let summary = `Produto atualizado: ${variantsSynced} ${variantsSynced === 1 ? 'variação sincronizada' : 'variações sincronizadas'}`;
+  if (variantsZeroed > 0) {
+    summary += `, ${variantsZeroed} ${variantsZeroed === 1 ? 'variação zerada' : 'variações zeradas'} (não ${variantsZeroed === 1 ? 'existe' : 'existem'} mais no Bling)`;
+  }
+  if (variantsFailed > 0) summary += `, ${variantsFailed} com falha`;
+  return { summary, variantsFailed };
+}
+
+function setBlingSyncResult(message) {
+  const result = document.querySelector('[data-sync-bling-result]');
+  if (result) result.innerHTML = message;
+}
+
+async function syncProductByBlingId(form) {
+  const idInput = form.querySelector('[data-sync-bling-id]');
+  const errorElement = form.querySelector('[data-sync-bling-error]');
+  const submitButton = form.querySelector('[data-sync-bling-submit]');
+  const id = idInput.value.trim();
+  const formGroup = idInput.closest('.form-group');
+  formGroup.classList.remove('has-error');
+  errorElement.textContent = '';
+  setBlingSyncResult('');
+
+  if (!id || !/^\d+$/.test(id)) {
+    formGroup.classList.add('has-error');
+    errorElement.textContent = 'Informe um ID numérico válido';
+    idInput.focus();
+    return;
+  }
+
+  if (submitButton.disabled) return;
+  submitButton.disabled = true;
+  submitButton.classList.add('is-loading');
+  submitButton.setAttribute('aria-busy', 'true');
+
+  try {
+    const result = await apiPost(`/bling/sync/product/by-bling-id/${encodeURIComponent(id)}`, {}, { timeoutMs: 90000 });
+    const name = String(result.name || 'Produto');
+    const hasProduct = result.productId !== null && result.productId !== undefined && String(result.productId).trim() !== '';
+
+    if (hasProduct) {
+      const { summary, variantsFailed } = productSyncSummary(result);
+      showToast(summary, variantsFailed > 0 ? 'warning' : 'success');
+      const detailUrl = productDetailUrl(result.productId);
+      setBlingSyncResult(`<span>${escapeHtml(name)} sincronizado · <a href="${escapeAttr(detailUrl)}">Abrir produto</a></span>`);
+      await loadProducts();
+    } else {
+      const warning = `O produto ${name} não foi criado porque a categoria dele ainda não está no site. Rode o sync de categorias e tente de novo.`;
+      showToast(warning, 'warning');
+      setBlingSyncResult(`<span class="admin-products-bling-result-warning">${escapeHtml(warning)} <a href="bling-sync.html">Sincronizar categorias</a></span>`);
+    }
+  } catch (error) {
+    const message = error.status === 409
+      ? 'Já existe uma sincronização com o Bling em andamento. Tente de novo quando ela terminar.'
+      : error.message || 'Não foi possível sincronizar o produto';
+    showToast(message, 'error');
+  } finally {
+    if (submitButton.isConnected) {
+      submitButton.disabled = false;
+      submitButton.classList.remove('is-loading');
+      submitButton.removeAttribute('aria-busy');
+    }
+  }
+}
+
 function renderProductsTable() {
   const tbody = document.querySelector('[data-products-tbody]');
 
@@ -115,6 +184,19 @@ async function initProductsPage() {
     openProductModal(null, productCategoriesCache, async (productId, change) => {
       if (change.created) window.location.href = productDetailUrl(productId);
     });
+  });
+
+  const syncToggle = document.querySelector('[data-sync-bling-toggle]');
+  const syncForm = document.querySelector('[data-sync-bling-form]');
+  syncToggle.addEventListener('click', () => {
+    const isOpen = !syncForm.hidden;
+    syncForm.hidden = isOpen;
+    syncToggle.setAttribute('aria-expanded', String(!isOpen));
+    if (!isOpen) syncForm.querySelector('[data-sync-bling-id]').focus();
+  });
+  syncForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    syncProductByBlingId(syncForm);
   });
 
   const searchInput = document.querySelector('[data-products-search]');

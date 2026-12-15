@@ -69,7 +69,22 @@
           <h1>Produtos</h1>
           <p class="admin-page-subtitle" data-products-subtitle>Carregando...</p>
         </div>
-        <input type="search" class="admin-search-input" data-products-search placeholder="Buscar por nome..." aria-label="Buscar produtos por nome" />
+        <div class="admin-products-header-actions">
+          <input type="search" class="admin-search-input" data-products-search placeholder="Buscar por nome..." aria-label="Buscar produtos por nome" />
+          <div class="admin-products-bling-sync">
+            <button class="btn btn-secondary" type="button" data-sync-bling-toggle aria-expanded="false" aria-controls="sync-bling-form">Sincronizar do Bling</button>
+            <form class="admin-products-bling-form" id="sync-bling-form" data-sync-bling-form hidden novalidate>
+              <div class="form-group form-group--tight">
+                <label for="bling-product-id">ID do produto no Bling</label>
+                <input class="form-control" id="bling-product-id" data-sync-bling-id type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" required />
+                <p class="form-hint">Pode ser o ID do produto ou de uma variação.</p>
+                <p class="form-error" data-sync-bling-error></p>
+              </div>
+              <button class="btn btn-primary" type="submit" data-sync-bling-submit>Sincronizar</button>
+            </form>
+            <div class="admin-products-bling-result" data-sync-bling-result aria-live="polite"></div>
+          </div>
+        </div>
         <button class="btn btn-primary" type="button" data-new-product-btn>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
           Novo Produto
