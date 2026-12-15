@@ -30,6 +30,8 @@ let blingSyncPollInFlight = false;
 let blingSyncPostInFlight = false;
 let blingSyncElapsedTimer = null;
 let blingProductSyncInFlight = false;
+let blingProductSyncElapsedTimer = null;
+let blingProductSyncStartedAt = 0;
 
 const BLING_PRODUCT_SYNC_CONFLICT_MESSAGE = 'Já existe uma sincronização com o Bling em andamento. Tente de novo quando ela terminar.';
 
@@ -49,6 +51,40 @@ function productSyncSummary(result) {
   return { summary, variantsFailed };
 }
 
+function renderBlingProductButton() {
+  const button = document.querySelector('[data-bling-product-submit]');
+  if (!button) return;
+  button.innerHTML = blingProductSyncInFlight
+    ? '<svg class="bling-sync-product-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="42 15" /></svg><span>Sincronizando…</span>'
+    : 'Sincronizar';
+}
+
+function updateBlingProductProgress() {
+  const secondsElement = document.querySelector('[data-bling-product-seconds]');
+  const slowNote = document.querySelector('[data-bling-product-slow-note]');
+  if (!secondsElement || !slowNote) return;
+  const seconds = Math.max(0, Math.floor((Date.now() - blingProductSyncStartedAt) / 1000));
+  secondsElement.textContent = String(seconds);
+  slowNote.hidden = seconds < 20;
+}
+
+function startBlingProductProgress() {
+  const progress = document.querySelector('[data-bling-product-progress]');
+  if (!progress) return;
+  blingProductSyncStartedAt = Date.now();
+  progress.hidden = false;
+  updateBlingProductProgress();
+  clearInterval(blingProductSyncElapsedTimer);
+  blingProductSyncElapsedTimer = setInterval(updateBlingProductProgress, 1000);
+}
+
+function stopBlingProductProgress() {
+  clearInterval(blingProductSyncElapsedTimer);
+  blingProductSyncElapsedTimer = null;
+  const progress = document.querySelector('[data-bling-product-progress]');
+  if (progress) progress.hidden = true;
+}
+
 function updateBlingProductFormAvailability() {
   const input = document.querySelector('[data-bling-product-id]');
   const button = document.querySelector('[data-bling-product-submit]');
@@ -58,6 +94,7 @@ function updateBlingProductFormAvailability() {
   input.disabled = fullSyncRunning || blingProductSyncInFlight;
   button.disabled = fullSyncRunning || blingProductSyncInFlight;
   note.hidden = !fullSyncRunning;
+  renderBlingProductButton();
 }
 
 async function syncProductByBlingId(form) {
@@ -82,6 +119,7 @@ async function syncProductByBlingId(form) {
   blingProductSyncInFlight = true;
   submitButton.classList.add('is-loading');
   submitButton.setAttribute('aria-busy', 'true');
+  startBlingProductProgress();
   updateBlingProductFormAvailability();
 
   try {
@@ -101,6 +139,7 @@ async function syncProductByBlingId(form) {
     showToast(error.status === 409 ? BLING_PRODUCT_SYNC_CONFLICT_MESSAGE : error.message || 'Não foi possível sincronizar o produto', 'error');
   } finally {
     blingProductSyncInFlight = false;
+    stopBlingProductProgress();
     submitButton.classList.remove('is-loading');
     submitButton.removeAttribute('aria-busy');
     updateBlingProductFormAvailability();

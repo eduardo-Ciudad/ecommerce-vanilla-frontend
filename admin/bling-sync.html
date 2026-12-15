@@ -68,12 +68,22 @@
           <form class="bling-sync-product-form" data-bling-product-form novalidate>
             <div class="form-group form-group--tight">
               <label for="bling-specific-product-id">ID do produto no Bling</label>
-              <input class="form-control" id="bling-specific-product-id" data-bling-product-id type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" required />
+              <div class="bling-sync-product-row">
+                <input class="form-control" id="bling-specific-product-id" data-bling-product-id type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" required />
+                <button class="btn btn-primary" type="submit" data-bling-product-submit>Sincronizar</button>
+              </div>
               <p class="form-hint">Pode ser o ID do produto ou de uma variação.</p>
               <p class="form-error" data-bling-product-error></p>
             </div>
-            <button class="btn btn-primary" type="submit" data-bling-product-submit>Sincronizar</button>
           </form>
+          <div class="bling-sync-product-progress" data-bling-product-progress role="status" aria-live="polite" hidden>
+            <div class="bling-sync-progress-track is-indeterminate"><span></span></div>
+            <div class="bling-sync-product-progress-label">
+              <span>Buscando o produto no Bling e atualizando variações, fotos e estoque…</span>
+              <strong><span data-bling-product-seconds>0</span> s</strong>
+            </div>
+            <p data-bling-product-slow-note hidden>Produtos com muitas fotos podem levar até 1 minuto.</p>
+          </div>
           <p class="bling-sync-product-running-note" data-bling-product-running-note hidden>Aguarde o sync completo terminar para sincronizar um produto.</p>
           <div class="bling-sync-product-result" data-bling-product-result aria-live="polite"></div>
         </section>
