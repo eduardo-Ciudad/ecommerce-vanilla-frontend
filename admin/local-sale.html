@@ -45,6 +45,16 @@
               <label for="local-sale-search">Buscar produto</label>
               <input class="form-control" id="local-sale-search" type="search" autocomplete="off" placeholder="Nome do produto, SKU ou código de barras" />
             </div>
+            <button class="btn btn-secondary" type="button" data-toggle-loose-item>Adicionar item avulso</button>
+            <form class="local-sale-loose-form" data-loose-item-form hidden novalidate>
+              <div class="local-sale-loose-form-fields">
+                <div class="form-group form-group--tight"><label for="loose-item-description">Descrição</label><input class="form-control" id="loose-item-description" type="text" maxlength="100" required data-loose-description /></div>
+                <div class="form-group form-group--tight"><label for="loose-item-quantity">Quantidade</label><input class="form-control" id="loose-item-quantity" type="number" min="1" step="1" value="1" required data-loose-quantity /></div>
+                <div class="form-group form-group--tight"><label for="loose-item-price">Preço unitário (R$)</label><input class="form-control" id="loose-item-price" type="text" inputmode="decimal" placeholder="0,00" required data-loose-price /></div>
+                <button class="btn btn-primary" type="submit">Adicionar</button>
+              </div>
+              <p class="form-error" data-loose-item-error aria-live="polite"></p>
+            </form>
             <div class="local-sale-results" data-sale-results aria-live="polite"><p class="empty-state empty-state--spacious">Digite o nome de um produto para buscar.</p></div>
           </section>
 

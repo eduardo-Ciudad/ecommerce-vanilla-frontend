@@ -167,9 +167,12 @@ function renderCustomerContact(order, includeEmail = true) {
 
 function renderOrderItemsList(items = []) {
   return items.map((item) => {
-    const variant = variantDescription(item);
+    const loose = item.variantId == null;
+    const productName = item.productName || item.description || 'Diversos';
+    const variant = loose ? '' : variantDescription(item);
+    const sku = item.sku || (loose ? 'DIVERSOS' : '');
     const codes = [
-      item.sku ? `SKU: ${escapeHtml(item.sku)}` : '',
+      sku ? `SKU: ${escapeHtml(sku)}` : '',
       item.gtin ? `EAN: ${escapeHtml(item.gtin)}` : '',
     ].filter(Boolean);
     const subtotal = Number(item.quantity) * Number(item.unitPrice);
@@ -182,7 +185,7 @@ function renderOrderItemsList(items = []) {
     return `
       <div class="admin-order-detail-item">
         <div class="admin-order-detail-item-info">
-          <span class="admin-order-detail-item-name">${escapeHtml(item.productName)}</span>
+          <span class="admin-order-detail-item-name">${escapeHtml(productName)}</span>
           ${variant ? `<span class="admin-order-detail-item-variant">${escapeHtml(variant)}</span>` : ''}
           ${codes.length ? `<span class="admin-order-detail-item-codes">${codes.join(' · ')}</span>` : ''}
         </div>

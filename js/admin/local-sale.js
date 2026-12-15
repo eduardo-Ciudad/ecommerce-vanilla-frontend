@@ -12,6 +12,7 @@ let localSaleSearchController = null;
 let localSaleSearchTimer = null;
 let localSaleSubmitting = false;
 let localSaleSearchResults = [];
+let localSaleLooseItemSequence = 0;
 
 const LOCAL_SALE_CUSTOMER_FIELDS = {
   customerName: ['sale-customer', '[data-customer-name-error]'],
@@ -118,6 +119,7 @@ function localSaleItemUnitPrice(item) {
 }
 
 function localSalePriceChanged(item) {
+  if (item.loose) return false;
   const unitPrice = localSaleItemUnitPrice(item);
   return Number.isFinite(unitPrice)
     && Math.round(unitPrice * 100) !== Math.round(Number(item.price) * 100);
@@ -245,10 +247,59 @@ function addLocalSaleVariant(variantId) {
   return true;
 }
 
+function addLocalSaleLooseItem(description, quantity, unitPrice) {
+  localSaleLooseItemSequence += 1;
+  localSaleItems.push({
+    id: 'avulso-' + localSaleLooseItemSequence,
+    loose: true,
+    description,
+    quantity,
+    unitPriceInput: unitPrice.toFixed(2).replace('.', ','),
+  });
+  renderLocalSaleItems();
+}
+
+function submitLocalSaleLooseItem(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const descriptionInput = form.querySelector('[data-loose-description]');
+  const quantityInput = form.querySelector('[data-loose-quantity]');
+  const priceInput = form.querySelector('[data-loose-price]');
+  const error = form.querySelector('[data-loose-item-error]');
+  const description = descriptionInput.value.trim();
+  const quantityValue = quantityInput.value.trim();
+  const quantity = Number(quantityValue);
+  const unitPrice = parseLocalSaleUnitPrice(priceInput.value);
+  const priceError = 'Informe um preço maior que zero, com no máximo 2 casas decimais.';
+  let validation;
+
+  if (!description) validation = { message: 'Informe uma descrição.', input: descriptionInput };
+  else if (description.length > 100) validation = { message: 'A descrição deve ter no máximo 100 caracteres.', input: descriptionInput };
+  else if (!/^\d+$/.test(quantityValue) || quantity < 1) validation = { message: 'Informe uma quantidade inteira maior ou igual a 1.', input: quantityInput };
+  else if (!Number.isFinite(unitPrice) || unitPrice <= 0) validation = { message: priceError, input: priceInput };
+  else validation = { message: '', input: null };
+
+  error.textContent = validation.message;
+  [descriptionInput, quantityInput, priceInput].forEach((input) => input.setAttribute('aria-invalid', 'false'));
+  if (validation.message) {
+    validation.input.setAttribute('aria-invalid', 'true');
+    validation.input.focus();
+    return;
+  }
+
+  addLocalSaleLooseItem(description, quantity, unitPrice);
+  form.reset();
+  quantityInput.value = '1';
+  form.hidden = true;
+  error.textContent = '';
+}
+
 function changeLocalSaleQuantity(variantId, delta) {
   const item = localSaleItems.find((entry) => entry.id === variantId);
   if (!item) return;
-  item.quantity = Math.max(1, Math.min(Number(item.stock), item.quantity + delta));
+  item.quantity = item.loose
+    ? Math.max(1, item.quantity + delta)
+    : Math.max(1, Math.min(Number(item.stock), item.quantity + delta));
   renderLocalSaleItems();
 }
 
@@ -279,7 +330,7 @@ function updateLocalSaleUnitPrice(variantId, value) {
 
 function restoreLocalSaleUnitPrice(variantId) {
   const item = localSaleItems.find((entry) => entry.id === variantId);
-  if (!item) return;
+  if (!item || item.loose) return;
   item.unitPriceInput = Number(item.price).toFixed(2).replace('.', ',');
   renderLocalSaleItems();
 }
@@ -292,23 +343,23 @@ function renderLocalSaleItems() {
     return;
   }
   container.innerHTML = `<div class="local-sale-items-head"><span>Produto</span><span>Quantidade</span><span>Preço</span><span>Total</span><span></span></div>${localSaleItems.map((item) => {
-    const label = localSaleVariantLabel(item);
+    const label = item.loose ? 'Avulso' : localSaleVariantLabel(item);
     const unitPrice = localSaleItemUnitPrice(item);
     const invalidPrice = !Number.isFinite(unitPrice);
     const changed = localSalePriceChanged(item);
     const priceErrorId = `sale-unit-price-error-${item.id}`;
     return `<div class="local-sale-item-row">
-      <div class="local-sale-item-name"><strong>${escapeHtml(item.productName)}</strong>${label ? `<span>${escapeHtml(label)}</span>` : ''}</div>
-      <div class="local-sale-quantity"><button type="button" data-quantity-minus="${escapeAttr(item.id)}" aria-label="Diminuir quantidade" ${item.quantity <= 1 ? 'disabled' : ''}>−</button><span>${escapeHtml(item.quantity)}</span><button type="button" data-quantity-plus="${escapeAttr(item.id)}" aria-label="Aumentar quantidade" ${item.quantity >= Number(item.stock) ? 'disabled' : ''}>+</button></div>
+      <div class="local-sale-item-name"><strong>${escapeHtml(item.loose ? item.description : item.productName)}</strong>${label ? `<span class="${item.loose ? 'local-sale-loose-badge' : ''}">${escapeHtml(label)}</span>` : ''}</div>
+      <div class="local-sale-quantity"><button type="button" data-quantity-minus="${escapeAttr(item.id)}" aria-label="Diminuir quantidade" ${item.quantity <= 1 ? 'disabled' : ''}>−</button><span>${escapeHtml(item.quantity)}</span><button type="button" data-quantity-plus="${escapeAttr(item.id)}" aria-label="Aumentar quantidade" ${!item.loose && item.quantity >= Number(item.stock) ? 'disabled' : ''}>+</button></div>
       <div class="local-sale-unit-price" data-label="Preço">
-        <span class="local-sale-list-price">Tabela: <span>${formatPrice(item.price)}</span></span>
+        ${item.loose ? '' : `<span class="local-sale-list-price">Tabela: <span>${formatPrice(item.price)}</span></span>`}
         <label for="sale-unit-price-${escapeAttr(item.id)}">Preço (R$)</label>
         <input class="form-control" id="sale-unit-price-${escapeAttr(item.id)}" type="text" inputmode="decimal" value="${escapeAttr(item.unitPriceInput)}" data-unit-price="${escapeAttr(item.id)}" aria-describedby="${escapeAttr(priceErrorId)}" aria-invalid="${invalidPrice}" />
         <span class="local-sale-price-changed" data-price-changed="${escapeAttr(item.id)}" ${changed ? '' : 'hidden'}><span>preço alterado</span><button type="button" data-restore-price="${escapeAttr(item.id)}">Restaurar</button></span>
         <span class="form-error local-sale-price-error" id="${escapeAttr(priceErrorId)}" data-unit-price-error="${escapeAttr(item.id)}">${invalidPrice ? 'Informe um preço maior que zero, com no máximo 2 casas decimais.' : ''}</span>
       </div>
       <strong data-label="Total" data-item-total="${escapeAttr(item.id)}">${invalidPrice ? '—' : formatPrice(unitPrice * item.quantity)}</strong>
-      <button class="icon-btn icon-btn-danger" type="button" data-remove-item="${escapeAttr(item.id)}" aria-label="Remover ${escapeAttr(item.productName)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m2 0l-1 14H7L6 6"/></svg></button>
+      <button class="icon-btn icon-btn-danger" type="button" data-remove-item="${escapeAttr(item.id)}" aria-label="Remover ${escapeAttr(item.loose ? item.description : item.productName)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m2 0l-1 14H7L6 6"/></svg></button>
     </div>`;
   }).join('')}`;
   container.querySelectorAll('[data-quantity-minus]').forEach((button) => button.addEventListener('click', () => changeLocalSaleQuantity(button.dataset.quantityMinus, -1)));
@@ -346,6 +397,10 @@ function resetLocalSaleForm() {
   clearLocalSaleCustomerErrors();
   document.getElementById('sale-discount').value = '';
   document.querySelector('[data-store-credit-warning]').hidden = true;
+  const looseForm = document.querySelector('[data-loose-item-form]');
+  looseForm.reset();
+  looseForm.querySelector('[data-loose-quantity]').value = '1';
+  looseForm.hidden = true;
   document.querySelectorAll('[data-payment-method]').forEach((button) => button.setAttribute('aria-pressed', 'false'));
   renderLocalSaleItems();
 }
@@ -364,6 +419,9 @@ async function submitLocalSale() {
   const paymentLabel = LOCAL_SALE_PAYMENT_OPTIONS.find(([value]) => value === localSalePaymentMethod)?.[1] || '';
   const payload = {
     items: localSaleItems.map((item) => {
+      if (item.loose) {
+        return { description: item.description, quantity: item.quantity, unitPrice: localSaleItemUnitPrice(item) };
+      }
       const payloadItem = { variantId: item.id, quantity: item.quantity };
       if (localSalePriceChanged(item)) payloadItem.unitPrice = localSaleItemUnitPrice(item);
       return payloadItem;
@@ -408,6 +466,16 @@ function initLocalSalePage() {
   if (!requireAdmin()) return;
   renderLocalSalePayments();
   renderLocalSaleItems();
+  const looseForm = document.querySelector('[data-loose-item-form]');
+  document.querySelector('[data-toggle-loose-item]').addEventListener('click', () => {
+    looseForm.hidden = !looseForm.hidden;
+    if (looseForm.hidden) {
+      looseForm.querySelector('[data-loose-item-error]').textContent = '';
+      looseForm.querySelectorAll('input').forEach((input) => input.setAttribute('aria-invalid', 'false'));
+    }
+    if (!looseForm.hidden) looseForm.querySelector('[data-loose-description]').focus();
+  });
+  looseForm.addEventListener('submit', submitLocalSaleLooseItem);
   const searchInput = document.getElementById('local-sale-search');
   const customerNameInput = document.getElementById('sale-customer');
   const customerPhoneInput = document.getElementById('sale-customer-phone');

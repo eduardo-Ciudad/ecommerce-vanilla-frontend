@@ -750,6 +750,12 @@
 .local-sale-success { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); background: var(--color-success-bg); color: var(--color-success-text); border-radius: var(--radius-md); padding: var(--space-md); margin-bottom: var(--space-lg); }
 .local-sale-success div { display: grid; gap: var(--space-2xs); }
 .local-sale-results { margin-top: var(--space-md); }
+.local-sale-loose-form { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-border-light); }
+.local-sale-loose-form-fields { display: grid; grid-template-columns: minmax(0, 1fr) 120px 160px auto; align-items: end; gap: var(--space-sm); }
+.local-sale-loose-form .form-group { margin: 0; }
+.local-sale-loose-form [aria-invalid="true"] { border-color: var(--color-error); }
+.local-sale-item-name .local-sale-loose-badge { width: fit-content; padding: 2px var(--space-xs); border-radius: var(--radius-sm); background: var(--color-surface-alt); color: var(--color-text-secondary); font-size: var(--text-xs); }
+.local-sale-loose-form > .form-error { margin-top: var(--space-xs); }
 .local-sale-search-skeleton { display: grid; gap: var(--space-xs); }
 .local-sale-result-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--space-md); padding: var(--space-sm) 0; border-top: 1px solid var(--color-border-light); }
 .local-sale-result-info { display: grid; min-width: 0; }
@@ -804,9 +810,12 @@
   .local-sale-summary { position: sticky; top: var(--space-lg); }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 768px) {
   .local-sale-page { padding-bottom: calc(var(--space-4xl) + var(--space-3xl)); }
   .local-sale-card { padding: var(--space-md); }
+  .local-sale-loose-form-fields { grid-template-columns: 1fr; }
+  .local-sale-loose-form-fields .form-group:first-child { grid-column: auto; }
+  .local-sale-loose-form-fields .btn { width: 100%; }
   .local-sale-result-row { grid-template-columns: minmax(0, 1fr) auto; }
   .local-sale-stock { grid-column: 1; }
   .local-sale-price { grid-column: 2; grid-row: 1; }
@@ -825,6 +834,10 @@
   .local-sale-mobile-bar strong { font-family: var(--font-heading); font-size: var(--text-xl); }
   .local-sale-mobile-bar .btn { min-height: 48px; }
   .local-sale-success { align-items: flex-start; flex-direction: column; }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .local-sale-loose-form-fields .form-group:first-child { grid-column: 1 / -1; }
 }
 
 /* ===== Tabelas ===== */
