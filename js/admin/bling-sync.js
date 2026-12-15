@@ -29,6 +29,83 @@ let blingSyncPollTimer = null;
 let blingSyncPollInFlight = false;
 let blingSyncPostInFlight = false;
 let blingSyncElapsedTimer = null;
+let blingProductSyncInFlight = false;
+
+const BLING_PRODUCT_SYNC_CONFLICT_MESSAGE = 'Já existe uma sincronização com o Bling em andamento. Tente de novo quando ela terminar.';
+
+function productDetailUrl(productId) {
+  return `produto.html?id=${encodeURIComponent(productId)}`;
+}
+
+function productSyncSummary(result) {
+  const variantsSynced = Number(result.variantsSynced) || 0;
+  const variantsZeroed = Number(result.variantsZeroed) || 0;
+  const variantsFailed = Number(result.variantsFailed) || 0;
+  let summary = `Produto atualizado: ${variantsSynced} ${variantsSynced === 1 ? 'variação sincronizada' : 'variações sincronizadas'}`;
+  if (variantsZeroed > 0) {
+    summary += `, ${variantsZeroed} ${variantsZeroed === 1 ? 'variação zerada' : 'variações zeradas'} (não ${variantsZeroed === 1 ? 'existe' : 'existem'} mais no Bling)`;
+  }
+  if (variantsFailed > 0) summary += `, ${variantsFailed} com falha`;
+  return { summary, variantsFailed };
+}
+
+function updateBlingProductFormAvailability() {
+  const input = document.querySelector('[data-bling-product-id]');
+  const button = document.querySelector('[data-bling-product-submit]');
+  const note = document.querySelector('[data-bling-product-running-note]');
+  if (!input || !button || !note) return;
+  const fullSyncRunning = blingSyncStatus?.status === 'RUNNING';
+  input.disabled = fullSyncRunning || blingProductSyncInFlight;
+  button.disabled = fullSyncRunning || blingProductSyncInFlight;
+  note.hidden = !fullSyncRunning;
+}
+
+async function syncProductByBlingId(form) {
+  const idInput = form.querySelector('[data-bling-product-id]');
+  const errorElement = form.querySelector('[data-bling-product-error]');
+  const submitButton = form.querySelector('[data-bling-product-submit]');
+  const resultElement = document.querySelector('[data-bling-product-result]');
+  const id = idInput.value.trim();
+  const formGroup = idInput.closest('.form-group');
+  formGroup.classList.remove('has-error');
+  errorElement.textContent = '';
+  resultElement.innerHTML = '';
+
+  if (!id || !/^\d+$/.test(id)) {
+    formGroup.classList.add('has-error');
+    errorElement.textContent = 'Informe um ID numérico válido';
+    idInput.focus();
+    return;
+  }
+  if (submitButton.disabled) return;
+
+  blingProductSyncInFlight = true;
+  submitButton.classList.add('is-loading');
+  submitButton.setAttribute('aria-busy', 'true');
+  updateBlingProductFormAvailability();
+
+  try {
+    const result = await apiPost(`/bling/sync/product/by-bling-id/${encodeURIComponent(id)}`, {}, { timeoutMs: 90000 });
+    const name = String(result.name || 'Produto');
+    const hasProduct = result.productId !== null && result.productId !== undefined && String(result.productId).trim() !== '';
+    if (hasProduct) {
+      const { summary, variantsFailed } = productSyncSummary(result);
+      showToast(summary, variantsFailed > 0 ? 'warning' : 'success');
+      resultElement.innerHTML = `<span>${escapeHtml(name)} sincronizado · <a href="${escapeAttr(productDetailUrl(result.productId))}">Abrir produto</a></span>`;
+    } else {
+      const warning = `O produto ${name} não foi criado porque a categoria dele ainda não está no site. Rode o sync de categorias e tente de novo.`;
+      showToast(warning, 'warning');
+      resultElement.innerHTML = `<span class="bling-sync-product-result-warning">${escapeHtml(warning)} Use o botão &quot;Sincronizar com Bling&quot; desta mesma página.</span>`;
+    }
+  } catch (error) {
+    showToast(error.status === 409 ? BLING_PRODUCT_SYNC_CONFLICT_MESSAGE : error.message || 'Não foi possível sincronizar o produto', 'error');
+  } finally {
+    blingProductSyncInFlight = false;
+    submitButton.classList.remove('is-loading');
+    submitButton.removeAttribute('aria-busy');
+    updateBlingProductFormAvailability();
+  }
+}
 
 function parseBlingLocalDate(value) {
   if (!value) return null;
@@ -103,6 +180,7 @@ function updateBlingSyncButton() {
   const running = blingSyncStatus?.status === 'RUNNING';
   button.disabled = running || blingSyncPostInFlight;
   button.textContent = running || blingSyncPostInFlight ? 'Sincronizando...' : 'Sincronizar com Bling';
+  updateBlingProductFormAvailability();
 }
 
 function updateElapsedTime() {
@@ -122,14 +200,17 @@ function syncElapsedTimer() {
 
 function renderBlingEmptyState() {
   const content = document.querySelector('[data-bling-sync-content]');
+  const statusContent = document.querySelector('[data-bling-status-content]');
+  const activityContent = document.querySelector('[data-bling-activity-content]');
   content.setAttribute('aria-busy', 'false');
-  content.innerHTML = `
+  statusContent.innerHTML = `
     <div class="bling-sync-card bling-sync-empty">
       <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 7h-7V2"/><path d="M20 7l-4-4a9 9 0 10-1 15.5"/><path d="M16 14h5v5"/><path d="M21 14l-3.5 3.5"/></svg>
       <h2>Nenhuma sincronização realizada ainda</h2>
       <p>Inicie a primeira sincronização completa para importar os dados do Bling.</p>
     </div>
   `;
+  activityContent.innerHTML = '';
   document.querySelector('[data-bling-running-note]').hidden = true;
   updateBlingSyncButton();
   syncElapsedTimer();
@@ -138,6 +219,8 @@ function renderBlingEmptyState() {
 function renderBlingStatus(status) {
   blingSyncStatus = status;
   const content = document.querySelector('[data-bling-sync-content]');
+  const statusContent = document.querySelector('[data-bling-status-content]');
+  const activityContent = document.querySelector('[data-bling-activity-content]');
   const statusDetails = BLING_SYNC_STATUS[status.status] || BLING_SYNC_STATUS.FAILED;
   const totalItems = safeCount(status.totalItems);
   const processedItems = safeCount(status.processedItems);
@@ -148,7 +231,7 @@ function renderBlingStatus(status) {
     : '<div class="bling-sync-progress-track is-indeterminate"><span></span></div><div class="bling-sync-progress-label"><span>Preparando...</span></div>';
 
   content.setAttribute('aria-busy', 'false');
-  content.innerHTML = `
+  statusContent.innerHTML = `
     <section class="bling-sync-card" aria-labelledby="bling-sync-status-title">
       <div class="bling-sync-card-header">
         <div><span class="bling-sync-eyebrow">Status atual</span><h2 id="bling-sync-status-title">${BLING_SYNC_STEPS[status.step] || 'Sincronização Bling'}</h2></div>
@@ -170,6 +253,8 @@ function renderBlingStatus(status) {
       <p class="bling-sync-counter-note">Pulados inclui itens com erro.</p>
       ${status.status === 'FAILED' ? `<div class="bling-sync-error" role="alert"><strong>Falha em ${BLING_SYNC_STEPS[status.step] || 'etapa desconhecida'}</strong><p>${escapeHtml(status.errorMessage || 'A sincronização foi interrompida por um erro não informado.')}</p></div>` : ''}
     </section>
+  `;
+  activityContent.innerHTML = `
     <section class="bling-sync-card" aria-labelledby="bling-sync-events-title">
       <div class="bling-sync-card-header"><div><span class="bling-sync-eyebrow">Atividade</span><h2 id="bling-sync-events-title">Últimos itens processados</h2></div></div>
       <ul class="bling-sync-events">${renderBlingEvents(status.recentEvents)}</ul>
@@ -217,10 +302,12 @@ async function startBlingSync() {
     document.querySelector('[data-bling-poll-warning]').hidden = true;
     scheduleBlingPoll();
   } catch (error) {
-    showToast(error.message || 'Não foi possível iniciar a sincronização', 'error');
     if (error.status === 409) {
+      showToast(BLING_PRODUCT_SYNC_CONFLICT_MESSAGE, 'error');
       await loadBlingStatus();
+      return;
     }
+    showToast(error.message || 'Não foi possível iniciar a sincronização', 'error');
   } finally {
     blingSyncPostInFlight = false;
     updateBlingSyncButton();
@@ -251,7 +338,7 @@ async function loadBlingStatus() {
       renderBlingEmptyState();
     }
   } catch (error) {
-    document.querySelector('[data-bling-sync-content]').innerHTML = '<div class="bling-sync-card"><div class="empty-state">Não foi possível carregar o status da sincronização.</div></div>';
+    document.querySelector('[data-bling-status-content]').innerHTML = '<div class="bling-sync-card"><div class="empty-state">Não foi possível carregar o status da sincronização.</div></div>';
     document.querySelector('[data-bling-sync-content]').setAttribute('aria-busy', 'false');
     showToast(error.message || 'Erro ao carregar a sincronização', 'error');
     updateBlingSyncButton();
@@ -269,6 +356,10 @@ function handleBlingVisibilityChange() {
 async function initBlingSyncPage() {
   if (!requireAdmin()) return;
   document.querySelector('[data-bling-sync-button]').addEventListener('click', confirmBlingSync);
+  document.querySelector('[data-bling-product-form]').addEventListener('submit', (event) => {
+    event.preventDefault();
+    syncProductByBlingId(event.currentTarget);
+  });
   document.addEventListener('visibilitychange', handleBlingVisibilityChange);
   await loadBlingStatus();
 }

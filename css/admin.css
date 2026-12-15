@@ -168,76 +168,6 @@
   margin-bottom: var(--space-xl);
 }
 
-.admin-products-header-actions {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-  margin-left: auto;
-}
-
-.admin-products-bling-sync {
-  position: relative;
-}
-
-.admin-products-bling-form {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-sm);
-  margin-top: var(--space-sm);
-  padding: var(--space-md);
-  background: var(--color-white);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-md);
-}
-
-.admin-products-bling-form .form-group {
-  min-width: 260px;
-}
-
-.admin-products-bling-form .btn {
-  min-height: 48px;
-}
-
-.admin-products-bling-result {
-  margin-top: var(--space-xs);
-  color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-}
-
-.admin-products-bling-result a {
-  font-weight: 600;
-}
-
-.admin-products-bling-result-warning {
-  color: var(--color-warning-text);
-}
-
-@media (max-width: 768px) {
-  .admin-products-header-actions {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .admin-products-header-actions .admin-search-input {
-    flex: 1;
-    min-width: 220px;
-  }
-
-  .admin-products-bling-form {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .admin-products-bling-form .form-group {
-    min-width: 0;
-  }
-
-  .admin-products-bling-form .btn {
-    width: 100%;
-  }
-}
-
 .admin-content .btn-primary {
   background: var(--color-primary);
 }
@@ -526,6 +456,42 @@
   margin-bottom: var(--space-lg);
 }
 
+.bling-sync-product-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-sm);
+}
+
+.bling-sync-product-form .form-group {
+  flex: 1;
+  min-width: 260px;
+  margin-bottom: 0;
+}
+
+.bling-sync-product-form .btn {
+  min-height: 48px;
+}
+
+.bling-sync-product-running-note {
+  margin-top: var(--space-sm);
+  color: var(--color-info);
+  font-size: var(--text-sm);
+}
+
+.bling-sync-product-result {
+  margin-top: var(--space-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.bling-sync-product-result a {
+  font-weight: 600;
+}
+
+.bling-sync-product-result-warning {
+  color: var(--color-warning-text);
+}
+
 .bling-sync-card-header {
   display: flex;
   align-items: flex-start;
@@ -755,6 +721,21 @@
   .bling-sync-event .badge {
     grid-column: 3;
     grid-row: 1 / span 2;
+  }
+}
+
+@media (max-width: 768px) {
+  .bling-sync-product-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bling-sync-product-form .form-group {
+    min-width: 0;
+  }
+
+  .bling-sync-product-form .btn {
+    width: 100%;
   }
 }
 
