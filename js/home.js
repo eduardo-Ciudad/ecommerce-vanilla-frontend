@@ -2,6 +2,7 @@ const HOME_PRODUCT_PREVIEW_COUNT = 8;
 const HOME_BESTSELLERS_FETCH_COUNT = 16;
 const HERO_SLIDE_INTERVAL = 6000;
 const HERO_INTRO_DURATION = 900;
+const CHRISTMAS_COUPON_ENDS_AT = new Date('2026-12-26T00:00:00-03:00');
 const HOME_API_FEATURES = { bestSellers: false };
 const HOME_EDITORIAL_BLING_PRODUCT_IDS = [
   16686012341,
@@ -369,6 +370,39 @@ async function renderNewArrivals() {
   return newArrivalsIdsPromise;
 }
 
+function removeChristmasSlide() {
+  document.querySelector('[data-hero-christmas-slide]')?.remove();
+  document.querySelector('[data-hero-christmas-dot]')?.remove();
+  document.querySelectorAll('[data-hero-dot]').forEach((dot, index) => {
+    dot.setAttribute('aria-label', `Ir para o slide ${index + 1}`);
+  });
+
+  const nextSlide = document.querySelector('[data-hero-slide]');
+  const nextDot = document.querySelector('[data-hero-dot]');
+  if (nextSlide && nextDot) {
+    nextSlide.classList.add('is-active');
+    nextSlide.setAttribute('aria-hidden', 'false');
+    nextDot.classList.add('is-active');
+    nextDot.setAttribute('aria-current', 'true');
+  }
+}
+
+function initChristmasCouponCopy() {
+  const copyButton = document.querySelector('[data-hero-christmas-copy]');
+  if (!copyButton) return;
+
+  copyButton.addEventListener('click', async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText('NATAL15');
+      copyButton.textContent = 'Copiado!';
+      window.setTimeout(() => { copyButton.textContent = 'Copiar'; }, 2000);
+    } catch (error) {
+      showToast('Copie o código NATAL15', 'info');
+    }
+  });
+}
+
 async function renderBestSellers() {
   const grid = document.querySelector('[data-best-sellers-grid]');
   const tabs = Array.from(document.querySelectorAll('[data-best-seller-tab]'));
@@ -452,6 +486,8 @@ async function renderBestSellers() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (new Date() >= CHRISTMAS_COUPON_ENDS_AT) removeChristmasSlide();
+
   const prepareState = { cancelled: false, couponDone: false, shippingDone: false };
   let timeoutId;
   const preparePromise = Promise.all([
@@ -472,6 +508,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   ]);
   window.clearTimeout(timeoutId);
   initHeroCarousel();
+  initChristmasCouponCopy();
   renderVaralLinks();
   renderNewArrivals();
   renderBestSellers();

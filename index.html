@@ -73,10 +73,43 @@
     <section class="hero" aria-roledescription="carrossel" aria-label="Destaques">
       <div class="hero-slides">
         <article
-          class="hero-slide hero-slide--promo hero-slide--cupom is-active"
+          class="hero-slide hero-slide--promo hero-slide--natal-cupom is-active"
+          data-hero-slide
+          data-hero-christmas-slide
+          aria-hidden="false"
+        >
+          <img
+            class="hero-slide-image"
+            src="img/hero/hero-natal-cupom.jpg"
+            alt="Criança com gorro de Papai Noel enfeitando a árvore de Natal"
+          />
+          <div class="hero-promo-panel">
+            <div class="hero-promo-content">
+              <h2 class="hero-promo-title">Natal com<br />mais carinho</h2>
+              <div class="hero-promo-off" aria-label="Desconto de 15 por cento">
+                <strong>15</strong>
+                <span>%<br />OFF</span>
+              </div>
+              <p class="hero-promo-subtitle">em todo o site</p>
+              <p class="hero-promo-code-label">
+                <span>Use o código</span>
+                <strong class="hero-promo-code">NATAL15</strong>
+                <button class="hero-promo-copy" type="button" data-hero-christmas-copy>Copiar</button>
+              </p>
+              <a class="hero-promo-action" href="shop.html?q=natal">Ver looks de Natal</a>
+              <small class="hero-promo-note">Válido até 25/12.</small>
+            </div>
+            <div class="hero-promo-stripe" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </article>
+
+        <article
+          class="hero-slide hero-slide--promo hero-slide--cupom"
           data-hero-slide
           data-hero-coupon-slide
-          aria-hidden="false"
+          aria-hidden="true"
         >
           <img
             class="hero-slide-image"
@@ -187,12 +220,20 @@
           class="hero-dot is-active"
           type="button"
           data-hero-dot
-          data-hero-coupon-dot
+          data-hero-christmas-dot
           aria-label="Ir para o slide 1"
           aria-current="true"
         ></button>
-        <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 2" aria-current="false"></button>
-        <button class="hero-dot" type="button" data-hero-dot data-hero-shipping-dot aria-label="Ir para o slide 3" aria-current="false"></button>
+        <button
+          class="hero-dot"
+          type="button"
+          data-hero-dot
+          data-hero-coupon-dot
+          aria-label="Ir para o slide 2"
+          aria-current="false"
+        ></button>
+        <button class="hero-dot" type="button" data-hero-dot aria-label="Ir para o slide 3" aria-current="false"></button>
+        <button class="hero-dot" type="button" data-hero-dot data-hero-shipping-dot aria-label="Ir para o slide 4" aria-current="false"></button>
         <button class="hero-pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pausar destaques">
           <svg data-hero-pause-icon width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <path d="M8 5v14M16 5v14"></path>
