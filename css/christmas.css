@@ -1,0 +1,121 @@
+/* ===== Detalhes de Natal — gorros sazonais ===== */
+html.is-christmas .site-header .header-logo {
+  position: relative;
+}
+
+html.is-christmas .site-header .header-logo::after {
+  position: absolute;
+  top: -18px;
+  left: 8px;
+  width: 34px;
+  height: 28px;
+  background: url('../img/natal/gorro.svg') center / contain no-repeat;
+  content: '';
+  pointer-events: none;
+  transform: rotate(12deg);
+  transform-origin: 42% 79%;
+}
+
+html.is-christmas [data-cart-trigger]::before {
+  position: absolute;
+  top: -7px;
+  left: -4px;
+  width: 22px;
+  height: 18px;
+  background: url('../img/natal/gorro.svg') center / contain no-repeat;
+  content: '';
+  pointer-events: none;
+  transform: rotate(-30deg);
+  transform-origin: 75% 85%;
+}
+
+html.is-christmas [data-cart-badge] {
+  background: #D7261E;
+}
+
+html.is-christmas [data-add-to-cart],
+html.is-christmas [data-checkout-btn],
+html.is-christmas [data-continue-btn],
+html.is-christmas [data-pix-btn],
+html.is-christmas [data-infinitepay-btn] {
+  position: relative;
+  overflow: visible !important;
+}
+
+html.is-christmas [data-add-to-cart]::before,
+html.is-christmas [data-checkout-btn]::before,
+html.is-christmas [data-continue-btn]::before,
+html.is-christmas [data-pix-btn]::before,
+html.is-christmas [data-infinitepay-btn]::before {
+  position: absolute;
+  top: -26px;
+  left: -9px;
+  z-index: 2;
+  width: 46px;
+  height: 38px;
+  background: url('../img/natal/gorro.svg') center / contain no-repeat;
+  content: '';
+  pointer-events: none;
+  transform: rotate(-18deg);
+  transform-origin: 42% 79%;
+}
+
+html.is-christmas .product-card {
+  position: relative;
+  overflow: visible;
+}
+
+html.is-christmas .product-card-image-wrap {
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+}
+
+@media (hover: hover) {
+  html.is-christmas .product-card::before {
+    position: absolute;
+    top: -24px;
+    left: -6px;
+    z-index: 6;
+    width: 42px;
+    height: 35px;
+    background: url('../img/natal/gorro.svg') center / contain no-repeat;
+    content: '';
+    opacity: 0;
+    pointer-events: none;
+    transform: rotate(-18deg);
+    transform-origin: 42% 79%;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  html.is-christmas .product-card:hover::before {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  html.is-christmas [data-add-to-cart]::before,
+  html.is-christmas [data-checkout-btn]::before,
+  html.is-christmas [data-continue-btn]::before,
+  html.is-christmas [data-pix-btn]::before,
+  html.is-christmas [data-infinitepay-btn]::before {
+    top: -21px;
+    left: -7px;
+    width: 36px;
+    height: 30px;
+  }
+}
+
+@media (max-width: 1023px) {
+  html.is-christmas .site-header .header-logo::after {
+    top: -14px;
+    left: 6px;
+    width: 26px;
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-christmas .product-card::before {
+    transition: none;
+  }
+}

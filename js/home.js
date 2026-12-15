@@ -2,7 +2,6 @@ const HOME_PRODUCT_PREVIEW_COUNT = 8;
 const HOME_BESTSELLERS_FETCH_COUNT = 16;
 const HERO_SLIDE_INTERVAL = 6000;
 const HERO_INTRO_DURATION = 900;
-const CHRISTMAS_COUPON_ENDS_AT = new Date('2026-12-26T00:00:00-03:00');
 const HOME_API_FEATURES = { bestSellers: false };
 const HOME_EDITORIAL_BLING_PRODUCT_IDS = [
   16686012341,
@@ -486,7 +485,7 @@ async function renderBestSellers() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  if (new Date() >= CHRISTMAS_COUPON_ENDS_AT) removeChristmasSlide();
+  if (!isChristmasSeason()) removeChristmasSlide();
 
   const prepareState = { cancelled: false, couponDone: false, shippingDone: false };
   let timeoutId;

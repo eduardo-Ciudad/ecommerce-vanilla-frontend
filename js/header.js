@@ -1,3 +1,21 @@
+const HEADER_SCRIPT = document.currentScript;
+const CHRISTMAS_ENDS_AT = new Date('2026-12-26T00:00:00-03:00');
+
+function isChristmasSeason() {
+  return new Date() < CHRISTMAS_ENDS_AT;
+}
+
+const IS_ADMIN_PAGE = /\/admin(?:\/|$)/i.test(window.location.pathname);
+const IS_CHRISTMAS_ACTIVE = isChristmasSeason() && !IS_ADMIN_PAGE;
+
+if (IS_CHRISTMAS_ACTIVE) {
+  document.documentElement.classList.add('is-christmas');
+  const christmasStylesheet = document.createElement('link');
+  christmasStylesheet.rel = 'stylesheet';
+  christmasStylesheet.href = new URL('../css/christmas.css', HEADER_SCRIPT?.src || document.baseURI).href;
+  document.head.append(christmasStylesheet);
+}
+
 const HEADER_CATEGORY_PREVIEW_COUNT = 6;
 const HEADER_SIZE_LINKS = [
   ['RN a 12 meses', 'rn-12-meses'],
@@ -238,6 +256,7 @@ function buildHeaderMarkup() {
         <span class="topbar-message is-active" data-topbar-message="shipping" aria-hidden="false">Envio para todo o Brasil</span>
         <span class="topbar-message" data-topbar-message="card" aria-hidden="true">Até 3x sem juros no cartão de crédito</span>
         <span class="topbar-message" data-topbar-message="returns" aria-hidden="true">Troca fácil em 30 dias</span>
+        ${IS_CHRISTMAS_ACTIVE ? '<span class="topbar-message" data-topbar-message="christmas" aria-hidden="true">Use NATAL15 e ganhe 15% OFF em todo o site</span>' : ''}
       </div>
     </div>
     ${showVerificationWarning ? '<div class="topbar topbar--warning">Seu email ainda não foi verificado. <button type="button" data-resend-verification>Reenviar verificação</button></div>' : ''}
