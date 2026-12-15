@@ -13,6 +13,9 @@ let localSaleSearchTimer = null;
 let localSaleSubmitting = false;
 let localSaleSearchResults = [];
 let localSaleLooseItemSequence = 0;
+let localSaleCustomerSearchController = null;
+let localSaleCustomerSearchTimer = null;
+let selectedBlingContactId = null;
 
 const LOCAL_SALE_CUSTOMER_FIELDS = {
   customerName: ['sale-customer', '[data-customer-name-error]'],
@@ -45,7 +48,11 @@ function validateLocalSaleCustomer() {
 
   if (!customerName) setLocalSaleFieldError('customerName', 'Informe o nome do cliente.');
   else if (customerName.length > 100) setLocalSaleFieldError('customerName', 'O nome deve ter no máximo 100 caracteres.');
-  if (!isValidPhone(customerPhone)) setLocalSaleFieldError('customerPhone', 'Informe um celular com DDD.');
+  if (selectedBlingContactId) {
+    if (customerPhone && !/^\d{10,11}$/.test(customerPhone)) {
+      setLocalSaleFieldError('customerPhone', 'Informe um telefone com DDD e 8 ou 9 dígitos.');
+    }
+  } else if (!isValidPhone(customerPhone)) setLocalSaleFieldError('customerPhone', 'Informe um celular com DDD.');
   if (customerDocument && !isValidCpf(customerDocument)) setLocalSaleFieldError('customerDocument', 'Informe um CPF válido.');
 
   const firstInvalid = Object.values(LOCAL_SALE_CUSTOMER_FIELDS)
@@ -55,7 +62,11 @@ function validateLocalSaleCustomer() {
     firstInvalid.focus();
     return null;
   }
-  return { customerName, customerPhone, customerDocument: customerDocument || null };
+  return {
+    customerName,
+    customerPhone,
+    customerDocument: customerDocument || null,
+  };
 }
 
 function showLocalSaleBackendFieldErrors(error) {
@@ -63,16 +74,18 @@ function showLocalSaleBackendFieldErrors(error) {
   const fields = new Set(Object.keys(LOCAL_SALE_CUSTOMER_FIELDS));
   let displayed = false;
   const visit = (value, key = '') => {
-    if (typeof value === 'string' && fields.has(key)) {
-      setLocalSaleFieldError(key, value);
+    const normalizedKey = key === 'customerPhoneOrContact' ? 'customerPhone' : key;
+    if (typeof value === 'string' && fields.has(normalizedKey)) {
+      setLocalSaleFieldError(normalizedKey, value);
       displayed = true;
     } else if (Array.isArray(value)) {
       value.forEach((entry) => {
         const entryField = entry?.field || entry?.propertyPath || entry?.name;
-        if (entry && typeof entry === 'object' && fields.has(entryField)) {
+        const normalizedEntryField = entryField === 'customerPhoneOrContact' ? 'customerPhone' : entryField;
+        if (entry && typeof entry === 'object' && fields.has(normalizedEntryField)) {
           const message = entry.message || entry.defaultMessage || entry.error;
           if (typeof message === 'string') {
-            setLocalSaleFieldError(entryField, message);
+            setLocalSaleFieldError(normalizedEntryField, message);
             displayed = true;
           }
         } else visit(entry, key);
@@ -86,7 +99,7 @@ function showLocalSaleBackendFieldErrors(error) {
     const message = error.message || '';
     const fieldPatterns = {
       customerName: /customerName|nome(?: do cliente)?/i,
-      customerPhone: /customerPhone|celular|telefone/i,
+      customerPhone: /customerPhone|customerPhoneOrContact|celular|telefone/i,
       customerDocument: /customerDocument|cpf|documento/i,
     };
     fields.forEach((field) => {
@@ -97,6 +110,80 @@ function showLocalSaleBackendFieldErrors(error) {
     });
   }
   return displayed;
+}
+
+function renderLocalSaleCustomerSearchState(content) {
+  document.querySelector('[data-customer-bling-results]').innerHTML = content;
+}
+
+function localSaleBlingCustomerMessage(error) {
+  return typeof error.data?.error === 'string'
+    ? error.data.error
+    : (typeof error.data?.message === 'string' ? error.data.message : error.message);
+}
+
+function renderLocalSaleBlingCustomerResults(customers) {
+  if (!customers.length) {
+    renderLocalSaleCustomerSearchState('<p class="empty-state">Nenhum cliente encontrado no Bling</p>');
+    return;
+  }
+  renderLocalSaleCustomerSearchState(customers.map((customer) => `
+    <div class="local-sale-customer-result-row">
+      <div class="local-sale-customer-result-info">
+        <strong>${escapeHtml(customer.name || '')}</strong>
+        ${customer.phone ? `<span>${escapeHtml(customer.phone)}</span>` : ''}
+        ${customer.document ? `<small>${escapeHtml(customer.document)}</small>` : ''}
+      </div>
+      <button class="btn btn-secondary" type="button" data-use-bling-contact="${escapeAttr(customer.id)}">Usar</button>
+    </div>
+  `).join(''));
+  document.querySelectorAll('[data-use-bling-contact]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const customer = customers.find((entry) => String(entry.id) === button.dataset.useBlingContact);
+      if (customer) selectLocalSaleBlingCustomer(customer);
+    });
+  });
+}
+
+function selectLocalSaleBlingCustomer(customer) {
+  selectedBlingContactId = customer.id;
+  document.getElementById('sale-customer').value = customer.name || '';
+  document.getElementById('sale-customer-phone').value = customer.phone ? formatPhone(customer.phone) : '';
+  const documentInput = document.getElementById('sale-customer-document');
+  documentInput.value = '';
+  documentInput.disabled = true;
+  clearLocalSaleCustomerErrors();
+  document.querySelector('[data-selected-bling-contact]').innerHTML = `Cliente do Bling: <strong>${escapeHtml(customer.name || '')}</strong><button type="button" class="local-sale-bling-chip-action" data-change-bling-contact>Trocar</button>`;
+  document.querySelector('[data-selected-bling-contact]').hidden = false;
+  document.querySelector('[data-change-bling-contact]').addEventListener('click', clearLocalSaleBlingCustomer);
+  document.getElementById('sale-customer-bling-search').value = '';
+  localSaleCustomerSearchController?.abort();
+  renderLocalSaleCustomerSearchState('');
+}
+
+function clearLocalSaleBlingCustomer() {
+  selectedBlingContactId = null;
+  localSaleCustomerSearchController?.abort();
+  clearTimeout(localSaleCustomerSearchTimer);
+  document.getElementById('sale-customer-bling-search').value = '';
+  document.getElementById('sale-customer-document').disabled = false;
+  document.querySelector('[data-selected-bling-contact]').hidden = true;
+  document.querySelector('[data-selected-bling-contact]').innerHTML = '';
+  renderLocalSaleCustomerSearchState('');
+}
+
+async function searchLocalSaleBlingCustomers(term) {
+  localSaleCustomerSearchController?.abort();
+  localSaleCustomerSearchController = new AbortController();
+  renderLocalSaleCustomerSearchState('<div class="local-sale-search-skeleton"><div class="skeleton skeleton-row"></div><div class="skeleton skeleton-row"></div></div>');
+  try {
+    const customers = await apiGet(`/orders/admin/local-sales/customers?q=${encodeURIComponent(term)}`, { signal: localSaleCustomerSearchController.signal });
+    renderLocalSaleBlingCustomerResults(Array.isArray(customers) ? customers : []);
+  } catch (error) {
+    if (error.code === 'API_ABORTED') return;
+    const message = error.status === 502 ? localSaleBlingCustomerMessage(error) : '';
+    renderLocalSaleCustomerSearchState(`<p class="empty-state">${escapeHtml(message || 'N\u00e3o foi poss\u00edvel buscar clientes no Bling. Tente novamente.')}</p>`);
+  }
 }
 
 function parseLocalSaleDiscount() {
@@ -394,6 +481,7 @@ function resetLocalSaleForm() {
   document.getElementById('sale-customer').value = '';
   document.getElementById('sale-customer-phone').value = '';
   document.getElementById('sale-customer-document').value = '';
+  clearLocalSaleBlingCustomer();
   clearLocalSaleCustomerErrors();
   document.getElementById('sale-discount').value = '';
   document.querySelector('[data-store-credit-warning]').hidden = true;
@@ -431,6 +519,11 @@ async function submitLocalSale() {
     customerPhone: customer.customerPhone,
     customerDocument: customer.customerDocument,
   };
+  if (selectedBlingContactId) {
+    payload.blingContactId = selectedBlingContactId;
+    payload.customerPhone = customer.customerPhone || null;
+    delete payload.customerDocument;
+  }
   if (discount > 0) payload.discountAmount = discount;
 
   const buttons = document.querySelectorAll('[data-sale-submit], [data-sale-submit-mobile]');
@@ -480,6 +573,7 @@ function initLocalSalePage() {
   const customerNameInput = document.getElementById('sale-customer');
   const customerPhoneInput = document.getElementById('sale-customer-phone');
   const customerDocumentInput = document.getElementById('sale-customer-document');
+  const customerBlingSearchInput = document.getElementById('sale-customer-bling-search');
   customerNameInput.addEventListener('input', () => setLocalSaleFieldError('customerName'));
   customerPhoneInput.addEventListener('input', () => {
     customerPhoneInput.value = formatPhone(customerPhoneInput.value);
@@ -488,6 +582,16 @@ function initLocalSalePage() {
   customerDocumentInput.addEventListener('input', () => {
     customerDocumentInput.value = formatCpf(customerDocumentInput.value);
     setLocalSaleFieldError('customerDocument');
+  });
+  customerBlingSearchInput.addEventListener('input', () => {
+    clearTimeout(localSaleCustomerSearchTimer);
+    const term = customerBlingSearchInput.value.trim();
+    if (term.length < 3) {
+      localSaleCustomerSearchController?.abort();
+      renderLocalSaleCustomerSearchState('');
+      return;
+    }
+    localSaleCustomerSearchTimer = setTimeout(() => searchLocalSaleBlingCustomers(term), 400);
   });
   searchInput.addEventListener('input', () => {
     clearTimeout(localSaleSearchTimer);

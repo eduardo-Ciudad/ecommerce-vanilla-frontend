@@ -67,6 +67,15 @@
         <aside class="local-sale-summary" aria-labelledby="sale-summary-title">
           <div class="local-sale-card">
             <h2 id="sale-summary-title">Resumo</h2>
+            <div class="local-sale-customer-lookup">
+              <div class="form-group form-group--tight">
+                <label for="sale-customer-bling-search">Buscar cliente no Bling</label>
+                <input class="form-control" id="sale-customer-bling-search" type="search" autocomplete="off" placeholder="Nome, celular ou CPF" aria-describedby="sale-customer-bling-search-status" />
+              </div>
+              <div class="local-sale-customer-results" data-customer-bling-results aria-live="polite" aria-label="Resultados de clientes no Bling"></div>
+              <p class="form-error" id="sale-customer-bling-search-status" data-customer-bling-search-status aria-live="polite"></p>
+            </div>
+            <div class="local-sale-bling-chip" data-selected-bling-contact hidden></div>
             <div class="form-group">
               <label for="sale-customer">Nome do cliente</label>
               <input class="form-control" id="sale-customer" type="text" maxlength="100" required aria-describedby="sale-customer-error" />
