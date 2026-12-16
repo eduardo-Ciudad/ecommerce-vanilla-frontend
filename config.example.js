@@ -16,3 +16,4 @@
 const MP_PUBLIC_KEY = 'TEST-sua-chave-publica-aqui';
 const CARD_PAYMENT_ENABLED_CONFIG = false;
 const CARD_PROVIDER_CONFIG = 'infinitepay';
+const GOOGLE_CLIENT_ID_CONFIG = '';

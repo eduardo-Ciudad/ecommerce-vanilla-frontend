@@ -10,6 +10,7 @@ fail_build() {
 mp_public_key="${MP_PUBLIC_KEY:-}"
 card_payment_enabled_raw="${CARD_PAYMENT_ENABLED:-}"
 card_provider_raw="${CARD_PROVIDER:-}"
+google_client_id="${GOOGLE_CLIENT_ID:-}"
 
 if [ -z "$mp_public_key" ]; then
   fail_build "MP_PUBLIC_KEY é obrigatória e não pode estar vazia."
@@ -52,7 +53,14 @@ case "$card_provider_raw" in
   *) fail_build "CARD_PROVIDER deve ser 'infinitepay' ou 'mercadopago'." ;;
 esac
 
-printf "const MP_PUBLIC_KEY = '%s';\nconst CARD_PAYMENT_ENABLED_CONFIG = %s;\nconst CARD_PROVIDER_CONFIG = '%s';\n" \
-  "$mp_public_key" "$card_payment_enabled" "$card_provider" > config.js
+if [ -n "$google_client_id" ]; then
+  case "$google_client_id" in
+    *.apps.googleusercontent.com) ;;
+    *) fail_build "GOOGLE_CLIENT_ID deve ser um Google Client ID, nao o client secret, e terminar em .apps.googleusercontent.com." ;;
+  esac
+fi
+
+printf "const MP_PUBLIC_KEY = '%s';\nconst CARD_PAYMENT_ENABLED_CONFIG = %s;\nconst CARD_PROVIDER_CONFIG = '%s';\nconst GOOGLE_CLIENT_ID_CONFIG = '%s';\n" \
+  "$mp_public_key" "$card_payment_enabled" "$card_provider" "$google_client_id" > config.js
 
 node scripts/generate-sitemap.mjs

@@ -1,5 +1,6 @@
 const EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.94 17.94A10.94 10.94 0 0112 20c-7 0-11-8-11-8a20.6 20.6 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a20.6 20.6 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+let googleIdentityServicesPromise;
 
 function wirePasswordToggles() {
   document.querySelectorAll('[data-password-toggle]').forEach((button) => {
@@ -21,6 +22,123 @@ async function login(email, password) {
   const user = saveSession(data);
   await syncGuestCartToServer();
   return user;
+}
+
+async function loginWithGoogle(credential) {
+  const data = await apiPost('/auth/google', { credential });
+  const user = saveSession(data);
+  await syncGuestCartToServer();
+  return user;
+}
+
+function getGoogleClientId() {
+  return typeof GOOGLE_CLIENT_ID_CONFIG === 'string' ? GOOGLE_CLIENT_ID_CONFIG.trim() : '';
+}
+
+function loadGoogleIdentityServices() {
+  if (!getGoogleClientId()) return Promise.reject(new Error('Google Client ID ausente'));
+  if (googleIdentityServicesPromise) return googleIdentityServicesPromise;
+
+  googleIdentityServicesPromise = new Promise((resolve, reject) => {
+    if (window.google?.accounts?.id) {
+      resolve(window.google.accounts.id);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = () => window.google?.accounts?.id
+      ? resolve(window.google.accounts.id)
+      : reject(new Error('Google Identity Services indisponível'));
+    script.onerror = () => reject(new Error('Google Identity Services indisponível'));
+    document.head.appendChild(script);
+  });
+
+  return googleIdentityServicesPromise;
+}
+
+function setGoogleOptionVisible(form, visible) {
+  const option = form.querySelector('[data-google-option]');
+  if (option) option.hidden = !visible;
+}
+
+function setGoogleLoading(form, loading) {
+  const container = form.querySelector('[data-google-container]');
+  if (!container) return;
+
+  if (loading) {
+    setFormLoading(form, true);
+    container.innerHTML = '<div class="auth-google-loading">Entrando com Google…</div>';
+    return;
+  }
+
+  setFormLoading(form, false);
+  renderGoogleButton(form);
+}
+
+function getActiveAuthForm() {
+  return document.querySelector('.auth-form.is-active');
+}
+
+function renderGoogleButton(form) {
+  const container = form.querySelector('[data-google-container]');
+  if (!container || !window.google?.accounts?.id || container.offsetWidth < 1) return;
+
+  const width = Math.min(Math.floor(container.getBoundingClientRect().width), 400);
+  if (!width) return;
+
+  container.innerHTML = '';
+  window.google.accounts.id.renderButton(container, {
+    theme: 'filled_black',
+    size: 'large',
+    shape: 'pill',
+    text: 'continue_with',
+    logo_alignment: 'left',
+    locale: 'pt-BR',
+    width,
+  });
+}
+
+async function handleGoogleCredential(form, credential) {
+  if (!form || !credential) return;
+  setGoogleLoading(form, true);
+  try {
+    const user = await loginWithGoogle(credential);
+    showToast('Login realizado com sucesso!', 'success');
+    redirectAfterLogin(user);
+  } catch (error) {
+    setGoogleLoading(form, false);
+    showToast(error.message || 'Não foi possível entrar com Google', 'error');
+  }
+}
+
+function initGoogleSignIn(forms) {
+  if (!getGoogleClientId()) return;
+
+  loadGoogleIdentityServices()
+    .then(() => {
+      window.google.accounts.id.initialize({
+        client_id: getGoogleClientId(),
+        callback: ({ credential }) => handleGoogleCredential(getActiveAuthForm(), credential),
+        ux_mode: 'popup',
+        auto_select: false,
+        cancel_on_tap_outside: true,
+      });
+
+      forms.forEach((form) => {
+        setGoogleOptionVisible(form, true);
+        const container = form.querySelector('[data-google-container]');
+        if (!container) return;
+
+        if (typeof ResizeObserver !== 'undefined' && !container.googleResizeObserver) {
+          container.googleResizeObserver = new ResizeObserver(() => renderGoogleButton(form));
+          container.googleResizeObserver.observe(container);
+        }
+        renderGoogleButton(form);
+      });
+    })
+    .catch(() => forms.forEach((form) => setGoogleOptionVisible(form, false)));
 }
 
 async function syncGuestCartToServer() {
@@ -148,6 +266,7 @@ function initAuthPage() {
 
   const params = new URLSearchParams(window.location.search);
   if (params.get('tab') === 'register') switchAuthTab('register');
+  initGoogleSignIn([loginForm, registerForm]);
 
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
