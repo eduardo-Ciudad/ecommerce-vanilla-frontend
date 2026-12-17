@@ -750,7 +750,7 @@ function formatOrderDeliveryAddress(order) {
   return `${escapeHtml(order.recipientStreet)}, ${escapeHtml(order.recipientNumber)}${complement} — ${escapeHtml(order.recipientNeighborhood)}, ${escapeHtml(order.recipientCity)}/${escapeHtml(order.recipientState)} — CEP ${escapeHtml(order.recipientCep)}`;
 }
 
-function cardPaymentFields(payerName) {
+function cardPaymentFields(payerName, order) {
   if (CARD_PROVIDER === 'infinitepay') {
     return `
       <p class="pix-intro">Você será direcionado para o ambiente seguro da InfinitePay para pagar com cartão de crédito em até 3x sem juros. A partir de 4x, com juros.</p>
@@ -767,6 +767,7 @@ function cardPaymentFields(payerName) {
         </div>
       </div>
       <button class="btn btn-primary btn-block" type="button" data-infinitepay-btn>Pagar com cartão</button>
+      ${savedInfinitePayMarkup(order)}
     `;
   }
 
@@ -827,7 +828,7 @@ function renderCheckout(order) {
 
         <div class="payment-panel${CARD_PAYMENT_ENABLED ? ' is-active' : ''}" data-payment-panel="card">
           ${CARD_PAYMENT_ENABLED ? `
-            ${cardPaymentFields(payerName)}
+            ${cardPaymentFields(payerName, order)}
           ` : `
             <div class="card-unavailable-notice">
               <p>Pagamento via cartão de crédito indisponível no momento. Para mais dúvidas, fale com a gente pelo WhatsApp: <a class="card-unavailable-link" href="${escapeHtml(SUPPORT_WHATSAPP_LINK)}" target="_blank" rel="noopener noreferrer">${escapeHtml(SUPPORT_WHATSAPP_DISPLAY)}</a>. Você pode concluir sua compra normalmente pelo Pix.</p>
@@ -875,6 +876,10 @@ function renderCheckout(order) {
   wirePayerNameInputs();
   document.querySelector('[data-pix-btn]').addEventListener('click', () => handlePixPayment(order));
   document.querySelector('[data-infinitepay-btn]')?.addEventListener('click', () => handleInfinitePayCheckout(order));
+  document.querySelector('[data-infinitepay-resume-btn]')?.addEventListener('click', () => {
+    const savedCheckout = getSavedInfinitePayCheckout(order);
+    if (savedCheckout) window.location.assign(savedCheckout.url);
+  });
   if (CARD_PAYMENT_ENABLED && CARD_PROVIDER === 'mercadopago') initCardForm(order);
 }
 
@@ -1018,6 +1023,82 @@ function isTrustedInfinitePayUrl(value) {
   }
 }
 
+const INFINITEPAY_STORAGE_PREFIX = 'gabikids:infinitepay:';
+
+function infinitePayStorageKey(orderId) {
+  return `${INFINITEPAY_STORAGE_PREFIX}${orderId}`;
+}
+
+function clearInfinitePayCheckout(orderId) {
+  if (!orderId) return;
+
+  try {
+    localStorage.removeItem(infinitePayStorageKey(orderId));
+  } catch {
+    // O storage pode estar indisponível; isso não deve interromper o checkout.
+  }
+}
+
+function saveInfinitePayCheckout(order, url) {
+  if (!order?.id || !isTrustedInfinitePayUrl(url)) return;
+
+  const expiresAt = new Date(order.paymentDeadline);
+  if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) return;
+
+  try {
+    localStorage.setItem(infinitePayStorageKey(order.id), JSON.stringify({
+      url,
+      orderId: order.id,
+      expiresAt: expiresAt.toISOString(),
+    }));
+  } catch {
+    // O redirecionamento continua funcionando mesmo sem persistência local.
+  }
+}
+
+function getSavedInfinitePayCheckout(order) {
+  if (!order?.id || order.status !== 'PENDING' || ['approved', 'cancelled'].includes(order.paymentStatus)) return null;
+
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(infinitePayStorageKey(order.id)) || 'null');
+  } catch {
+    clearInfinitePayCheckout(order.id);
+    return null;
+  }
+
+  const expiresAt = new Date(saved?.expiresAt);
+  const isValid = saved
+    && saved.orderId === order.id
+    && typeof saved.url === 'string'
+    && isTrustedInfinitePayUrl(saved.url)
+    && typeof saved.expiresAt === 'string'
+    && !Number.isNaN(expiresAt.getTime())
+    && expiresAt.getTime() > Date.now();
+
+  if (!isValid) {
+    clearInfinitePayCheckout(order.id);
+    return null;
+  }
+
+  return { ...saved, expiresAt: expiresAt.toISOString() };
+}
+
+function savedInfinitePayMarkup(order) {
+  const savedCheckout = getSavedInfinitePayCheckout(order);
+  if (!savedCheckout) return '';
+
+  return `
+    <div class="infinitepay-resume" data-infinitepay-resume>
+      <p class="infinitepay-resume-copy">Já gerou o link? Continue de onde parou.</p>
+      <button class="btn btn-secondary btn-block" type="button" data-infinitepay-resume-btn>
+        <span class="ms" aria-hidden="true">open_in_new</span>
+        Continuar pagamento na InfinitePay
+      </button>
+    </div>
+  `;
+}
+
 async function handleInfinitePayCheckout(order) {
   const button = document.querySelector('[data-infinitepay-btn]');
   const cpfInput = document.getElementById('card-payer-cpf');
@@ -1050,6 +1131,7 @@ async function handleInfinitePayCheckout(order) {
       throw new Error('INVALID_INFINITEPAY_CHECKOUT_URL');
     }
 
+    saveInfinitePayCheckout(order, result.checkoutUrl);
     window.location.assign(result.checkoutUrl);
   } catch (error) {
     if (error.status === 400) {
@@ -1629,6 +1711,10 @@ function startPixPolling(orderId) {
 function showPaymentResult(result, order) {
   stopPixPolling();
 
+  if (result.status === 'approved' || order?.paymentStatus === 'cancelled') {
+    clearInfinitePayCheckout(order?.id);
+  }
+
   if (result.status === 'approved' && typeof window.trackPurchase === 'function') {
     try {
       window.trackPurchase(order);
@@ -1696,12 +1782,14 @@ async function initCheckoutPage() {
       const order = orders.find((o) => o.id === orderId);
 
       if (!order) {
+        clearInfinitePayCheckout(orderId);
         showToast('Pedido não encontrado', 'error');
         window.location.href = 'orders.html';
         return;
       }
 
       if (order.canPay !== true) {
+        clearInfinitePayCheckout(order.id);
         if (order.status === 'PAID') {
           renderCheckoutError('Este pedido já foi pago.');
         } else {
@@ -1737,4 +1825,7 @@ async function initCheckoutPage() {
 
 window.addEventListener('pagehide', stopPixPolling);
 window.addEventListener('pagehide', stopCardPaymentPolling);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) initCheckoutPage();
+});
 document.addEventListener('DOMContentLoaded', initCheckoutPage);
