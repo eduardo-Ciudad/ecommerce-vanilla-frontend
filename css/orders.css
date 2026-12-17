@@ -99,6 +99,12 @@
   min-height: 44px;
 }
 
+@media (max-width: 639px) {
+  .order-card-reorder-row .btn {
+    width: 100%;
+  }
+}
+
 .infinitepay-resume {
   display: grid;
   gap: var(--space-xs);

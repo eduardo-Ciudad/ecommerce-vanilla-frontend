@@ -106,6 +106,13 @@ function renderOrderCard(order) {
       </div>
     `
     : '';
+  const reorderRow = order.status === 'CANCELLED'
+    ? `
+      <div class="order-card-pay-row order-card-reorder-row">
+        <a class="btn btn-primary" href="${escapeAttr(`refazer-pedido.html?order=${encodeURIComponent(order.id)}`)}">Comprar novamente</a>
+      </div>
+    `
+    : '';
   const resumeMarkup = order.status === 'PENDING' ? infinitePayResumeMarkup(order) : '';
 
   return `
@@ -126,6 +133,7 @@ function renderOrderCard(order) {
         <svg class="order-card-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       ${payNowRow}
+      ${reorderRow}
       ${resumeMarkup}
       <div class="order-item-list" data-order-items>
         ${renderOrderTimeline(order)}
