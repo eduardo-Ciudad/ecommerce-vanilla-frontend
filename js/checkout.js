@@ -1029,8 +1029,8 @@ function renderInfinitePayStartedCheckout(order) {
   paymentSection.innerHTML = `
     <h2>Pagamento iniciado</h2>
     <p class="pix-intro">Você já gerou o link de pagamento com cartão. Pague até ${escapeHtml(paymentDeadline)} para garantir os itens reservados.</p>
-    ${infinitePayResumeMarkup(order)}
-    <a class="btn btn-secondary" href="orders.html">Ver meus pedidos</a>
+    ${infinitePayResumeMarkup(order, { showCopy: false })}
+    <a class="btn btn-secondary btn-block" href="orders.html">Ver meus pedidos</a>
   `;
   wireInfinitePayResumeButton(order);
 }

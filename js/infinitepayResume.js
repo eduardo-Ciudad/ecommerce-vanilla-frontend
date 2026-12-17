@@ -29,12 +29,12 @@ function getInfinitePayResume(order) {
   return { url: order.checkoutUrl };
 }
 
-function infinitePayResumeMarkup(order) {
+function infinitePayResumeMarkup(order, { showCopy = true } = {}) {
   if (!getInfinitePayResume(order)) return '';
 
   return `
     <div class="infinitepay-resume" data-infinitepay-resume>
-      <p class="infinitepay-resume-copy">Já gerou o link? Continue de onde parou.</p>
+      ${showCopy ? '<p class="infinitepay-resume-copy">Já gerou o link? Continue de onde parou.</p>' : ''}
       <button class="btn btn-secondary btn-block" type="button" data-infinitepay-resume-btn data-infinitepay-checkout-url="${escapeHtml(order.checkoutUrl)}">
         <span class="ms" aria-hidden="true">open_in_new</span>
         Continuar pagamento na InfinitePay
