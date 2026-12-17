@@ -94,6 +94,33 @@
   padding: 0 var(--space-md) var(--space-md);
 }
 
+.order-card-pay-row .btn,
+.infinitepay-resume .btn {
+  min-height: 44px;
+}
+
+.infinitepay-resume {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0 var(--space-md) var(--space-md);
+}
+
+.infinitepay-resume-copy {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.infinitepay-resume .btn-secondary {
+  width: 100%;
+  box-shadow: inset 0 0 0 1px var(--color-border-light);
+}
+
+.infinitepay-resume .ms {
+  font-size: 20px;
+}
+
 .order-card-chevron {
   transition: transform var(--transition);
   color: var(--color-text-muted);

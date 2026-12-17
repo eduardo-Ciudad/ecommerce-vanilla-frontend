@@ -59,6 +59,9 @@ function renderOrderTimeline(order) {
   const allStepsDone = order.status === 'DELIVERED';
   const currentStep = ORDER_TIMELINE_CURRENT_STEP[order.status];
   const steps = ORDER_TIMELINE_STEPS.map((label, index) => {
+    const timelineLabel = index === 1 && order.status === 'PENDING' && order.paymentStatus !== 'approved'
+      ? 'Aguardando pagamento'
+      : label;
     const isDone = allStepsDone || index < currentStep;
     const isCurrent = !allStepsDone && index === currentStep;
     const stateClass = isDone ? 'is-done' : isCurrent ? 'is-current' : 'is-pending';
@@ -68,9 +71,9 @@ function renderOrderTimeline(order) {
       : '';
 
     return `
-      <li class="order-timeline-step ${stateClass}" aria-label="${label}: ${stateLabel}">
+      <li class="order-timeline-step ${stateClass}" aria-label="${timelineLabel}: ${stateLabel}">
         <span class="order-timeline-marker" aria-hidden="true">${isDone ? ICONS.check : ''}</span>
-        <span class="order-timeline-label">${label}</span>
+        <span class="order-timeline-label">${timelineLabel}</span>
       </li>
       ${connector}
     `;
@@ -103,6 +106,7 @@ function renderOrderCard(order) {
       </div>
     `
     : '';
+  const resumeMarkup = order.status === 'PENDING' ? infinitePayResumeMarkup(order) : '';
 
   return `
     <li class="order-card fade-in" data-order-id="${order.id}">
@@ -122,6 +126,7 @@ function renderOrderCard(order) {
         <svg class="order-card-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       ${payNowRow}
+      ${resumeMarkup}
       <div class="order-item-list" data-order-items>
         ${renderOrderTimeline(order)}
         <ul class="order-products-list">
@@ -130,6 +135,17 @@ function renderOrderCard(order) {
       </div>
     </li>
   `;
+}
+
+function wireInfinitePayResume() {
+  document.querySelectorAll('[data-infinitepay-resume-btn]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const orderId = button.closest('[data-order-id]').dataset.orderId;
+      const order = { id: orderId, status: 'PENDING' };
+      const savedCheckout = getSavedInfinitePayCheckout(order);
+      if (savedCheckout) window.location.assign(savedCheckout.url);
+    });
+  });
 }
 
 function wireOrderAccordions() {
@@ -155,6 +171,7 @@ function wireOrderCancellation() {
 
           try {
             await apiPut(`/orders/${orderId}/cancel`, {});
+            clearInfinitePayCheckout(orderId);
             closeModal();
             showToast('Pedido cancelado com sucesso', 'success');
           } catch (error) {
@@ -177,6 +194,9 @@ async function loadAndRenderOrders() {
   const root = document.querySelector('[data-orders-root]');
   const response = await apiGet('/orders?page=0&size=1000');
   const orders = response.content;
+  orders.forEach((order) => {
+    if (order.status !== 'PENDING') clearInfinitePayCheckout(order.id);
+  });
 
   if (!orders.length) {
     renderEmptyOrders();
@@ -187,6 +207,7 @@ async function loadAndRenderOrders() {
   root.innerHTML = `<ul class="orders-list stagger-fade">${sorted.map(renderOrderCard).join('')}</ul>`;
   wireOrderAccordions();
   wireOrderCancellation();
+  wireInfinitePayResume();
 }
 
 function initChangePasswordForm() {
