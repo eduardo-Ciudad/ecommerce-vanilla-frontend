@@ -876,10 +876,7 @@ function renderCheckout(order) {
   wirePayerNameInputs();
   document.querySelector('[data-pix-btn]').addEventListener('click', () => handlePixPayment(order));
   document.querySelector('[data-infinitepay-btn]')?.addEventListener('click', () => handleInfinitePayCheckout(order));
-  document.querySelector('[data-infinitepay-resume-btn]')?.addEventListener('click', () => {
-    const savedCheckout = getSavedInfinitePayCheckout(order);
-    if (savedCheckout) window.location.assign(savedCheckout.url);
-  });
+  wireInfinitePayResumeButton(order);
   if (CARD_PAYMENT_ENABLED && CARD_PROVIDER === 'mercadopago') initCardForm(order);
 }
 
@@ -1017,6 +1014,27 @@ function savedInfinitePayMarkup(order) {
   return infinitePayResumeMarkup(order);
 }
 
+function wireInfinitePayResumeButton(order) {
+  document.querySelector('[data-infinitepay-resume-btn]')?.addEventListener('click', () => {
+    const infinitePayResume = getInfinitePayResume(order);
+    if (infinitePayResume) window.location.assign(infinitePayResume.url);
+  });
+}
+
+function renderInfinitePayStartedCheckout(order) {
+  renderCheckout(order);
+
+  const paymentSection = document.querySelector('[data-checkout-payment]');
+  const paymentDeadline = formatPaymentDeadline(order.paymentDeadline);
+  paymentSection.innerHTML = `
+    <h2>Pagamento iniciado</h2>
+    <p class="pix-intro">Você já gerou o link de pagamento com cartão. Pague até ${escapeHtml(paymentDeadline)} para garantir os itens reservados.</p>
+    ${infinitePayResumeMarkup(order)}
+    <a class="btn btn-secondary" href="orders.html">Ver meus pedidos</a>
+  `;
+  wireInfinitePayResumeButton(order);
+}
+
 async function handleInfinitePayCheckout(order) {
   const button = document.querySelector('[data-infinitepay-btn]');
   const cpfInput = document.getElementById('card-payer-cpf');
@@ -1049,7 +1067,6 @@ async function handleInfinitePayCheckout(order) {
       throw new Error('INVALID_INFINITEPAY_CHECKOUT_URL');
     }
 
-    saveInfinitePayCheckout(order, result.checkoutUrl);
     window.location.assign(result.checkoutUrl);
   } catch (error) {
     if (error.status === 400) {
@@ -1629,10 +1646,6 @@ function startPixPolling(orderId) {
 function showPaymentResult(result, order) {
   stopPixPolling();
 
-  if (result.status === 'approved' || order?.paymentStatus === 'cancelled') {
-    clearInfinitePayCheckout(order?.id);
-  }
-
   if (result.status === 'approved' && typeof window.trackPurchase === 'function') {
     try {
       window.trackPurchase(order);
@@ -1683,6 +1696,7 @@ function showPaymentResult(result, order) {
 }
 
 async function initCheckoutPage() {
+  removeLegacyInfinitePayStorage();
   if (!requireAuth()) return;
 
   const currentUser = getCurrentUser();
@@ -1700,14 +1714,17 @@ async function initCheckoutPage() {
       const order = orders.find((o) => o.id === orderId);
 
       if (!order) {
-        clearInfinitePayCheckout(orderId);
         showToast('Pedido não encontrado', 'error');
         window.location.href = 'orders.html';
         return;
       }
 
       if (order.canPay !== true) {
-        clearInfinitePayCheckout(order.id);
+        if (getInfinitePayResume(order)) {
+          renderInfinitePayStartedCheckout(order);
+          return;
+        }
+
         if (order.status === 'PAID') {
           renderCheckoutError('Este pedido já foi pago.');
         } else {

@@ -140,10 +140,8 @@ function renderOrderCard(order) {
 function wireInfinitePayResume() {
   document.querySelectorAll('[data-infinitepay-resume-btn]').forEach((button) => {
     button.addEventListener('click', () => {
-      const orderId = button.closest('[data-order-id]').dataset.orderId;
-      const order = { id: orderId, status: 'PENDING' };
-      const savedCheckout = getSavedInfinitePayCheckout(order);
-      if (savedCheckout) window.location.assign(savedCheckout.url);
+      const checkoutUrl = button.dataset.infinitepayCheckoutUrl;
+      if (isTrustedInfinitePayUrl(checkoutUrl)) window.location.assign(checkoutUrl);
     });
   });
 }
@@ -171,7 +169,6 @@ function wireOrderCancellation() {
 
           try {
             await apiPut(`/orders/${orderId}/cancel`, {});
-            clearInfinitePayCheckout(orderId);
             closeModal();
             showToast('Pedido cancelado com sucesso', 'success');
           } catch (error) {
@@ -191,12 +188,10 @@ function wireOrderCancellation() {
 }
 
 async function loadAndRenderOrders() {
+  removeLegacyInfinitePayStorage();
   const root = document.querySelector('[data-orders-root]');
   const response = await apiGet('/orders?page=0&size=1000');
   const orders = response.content;
-  orders.forEach((order) => {
-    if (order.status !== 'PENDING') clearInfinitePayCheckout(order.id);
-  });
 
   if (!orders.length) {
     renderEmptyOrders();
