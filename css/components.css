@@ -507,6 +507,10 @@ body {
   display: none;
 }
 
+.header-mobile-only {
+  display: none;
+}
+
 @media (max-width: 1023px) {
   .site-header {
     padding: var(--space-xs) var(--space-sm);
@@ -521,10 +525,10 @@ body {
     position: relative;
     height: 64px;
     padding: 0 var(--space-xs);
-    display: grid;
-    grid-template-columns: 80px minmax(0, 1fr) auto;
+    display: flex;
     align-items: center;
     gap: 0;
+    flex-wrap: nowrap;
     isolation: isolate;
     background: transparent;
     border-radius: var(--radius-full);
@@ -553,9 +557,12 @@ body {
   }
 
   .header-logo {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+    position: relative;
+    order: 2;
+    min-width: 0;
+    flex: 0 1 auto;
+    margin-left: 4px;
+    white-space: nowrap;
     z-index: 1;
   }
 
@@ -581,27 +588,30 @@ body {
 
   .header-menu-trigger {
     display: flex;
-    grid-column: 1;
+    order: 1;
+    flex: 0 0 44px;
     margin: 0;
     z-index: 2;
   }
 
   .header-mobile-search-trigger {
     display: flex;
-    position: absolute;
-    top: 50%;
-    left: calc(var(--space-xs) + 40px);
-    transform: translateY(-50%);
+    position: relative;
+    order: 3;
+    flex: 0 0 44px;
+    margin-left: auto;
+    transform: none;
     z-index: 2;
   }
 
   .header-actions {
-    position: absolute;
-    top: 50%;
-    right: var(--space-xs);
+    position: relative;
+    order: 4;
+    display: flex;
+    align-items: center;
     gap: 0;
     margin-left: 0;
-    transform: translateY(-50%);
+    transform: none;
     z-index: 2;
   }
 
@@ -613,13 +623,36 @@ body {
     display: block !important;
   }
 
-  .header-mobile-only[hidden] {
-    display: flex;
-  }
-
   .header-link-entrar,
   .header-btn-cadastrar {
     display: none;
+  }
+
+  .header-mobile-only {
+    display: flex;
+  }
+
+  .header-wishlist-trigger {
+    display: none;
+  }
+
+  .header-account-trigger,
+  .user-menu-trigger {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    margin: 0;
+  }
+
+  .header-mobile-favorites-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+
+  .header-mobile-favorites-link .ms {
+    font-size: 22px;
   }
 
   .header-mobile-search-panel,

@@ -237,10 +237,9 @@ function buildHeaderMarkup() {
       <a class="header-link-entrar" href="${headerLink('auth.html')}">Entrar</a>
       <a class="header-btn-cadastrar" href="${headerLink('auth.html')}?tab=register">Cadastrar</a>
       <a
-        class="header-icon-btn header-mobile-only"
+        class="header-icon-btn header-mobile-only header-account-trigger"
         href="${headerLink('auth.html')}"
-        aria-label="Minha conta"
-        hidden
+        aria-label="Entrar na sua conta"
       >
         ${materialSymbol('person', { filled: isHeaderSectionActive('account') })}
       </a>
@@ -308,7 +307,7 @@ function buildHeaderMarkup() {
         </form>
         <div class="header-actions">
           ${adminLink}
-          <a class="header-icon-btn" href="${headerLink('favoritos.html')}" aria-label="Favoritos">
+          <a class="header-icon-btn header-wishlist-trigger" href="${headerLink('favoritos.html')}" aria-label="Favoritos">
             ${materialSymbol('favorite', { filled: isHeaderSectionActive('wishlist') })}
             <span class="cart-badge wishlist-badge" data-wishlist-badge${wishlistCount ? '' : ' hidden'}>${wishlistCount}</span>
           </a>
@@ -341,6 +340,10 @@ function buildHeaderMarkup() {
         <div class="header-mobile-departments">
           ${getHeaderDepartments([]).map((department) => buildHeaderDepartmentMarkup(department, 'header-mobile-department')).join('')}
         </div>
+        <a class="header-mobile-menu-link header-mobile-favorites-link" href="${headerLink('favoritos.html')}" aria-label="Favoritos">
+          ${materialSymbol('favorite')}
+          <span>Favoritos</span>
+        </a>
         <div class="header-mobile-sizes">
           <span class="header-mobile-menu-title">Tamanhos</span>
           <div class="header-mobile-size-list">${buildHeaderSizeLinks('header-mobile-menu-link')}</div>

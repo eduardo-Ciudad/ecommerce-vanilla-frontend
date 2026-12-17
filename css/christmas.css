@@ -16,19 +16,6 @@ html.is-christmas .site-header .header-logo::after {
   transform-origin: 42% 79%;
 }
 
-html.is-christmas [data-cart-trigger]::before {
-  position: absolute;
-  top: -7px;
-  left: -4px;
-  width: 22px;
-  height: 18px;
-  background: url('../img/natal/gorro.svg') center / contain no-repeat;
-  content: '';
-  pointer-events: none;
-  transform: rotate(-30deg);
-  transform-origin: 75% 85%;
-}
-
 html.is-christmas [data-cart-badge] {
   background: #D7261E;
 }
@@ -111,6 +98,15 @@ html.is-christmas .product-card-image-wrap {
     left: 6px;
     width: 26px;
     height: 22px;
+  }
+}
+
+@media (max-width: 767px) {
+  html.is-christmas .site-header .header-logo::after {
+    top: -9px;
+    left: 5px;
+    width: 22px;
+    height: 18px;
   }
 }
 
